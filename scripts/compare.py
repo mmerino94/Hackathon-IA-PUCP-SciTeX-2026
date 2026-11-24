@@ -27,8 +27,11 @@ for k, (a, b) in enumerate(FOLDS):
     fold_id[(t >= pd.Timestamp(a)) & (t < pd.Timestamp(b))] = k
 
 EXCLUDE = {"clim", "gfs_interp"}
-names = [n for n in registry.list_models() if n not in EXCLUDE and not n.startswith("smoke")]
-M = {n: registry.load_model(n) for n in names}
+ALL = {n: registry.load_model(n) for n in registry.list_models() if not n.startswith("smoke")}
+# Modelos que solo valen a las 00 UTC (arranque del WRF): no entran al ensamble general
+SOLO_00 = [n for n, m in ALL.items() if m[2].get("solo_00utc")]
+names = [n for n in ALL if n not in EXCLUDE and n not in SOLO_00]
+M = {n: ALL[n] for n in names}
 
 
 def row(name, oof):
@@ -70,9 +73,24 @@ if len(rob) >= 2:
     Wr = fit_weights([M[n][0] for n in rob], Y)
     cands["ens_stack_robusto"] = (honest_stack([M[n][0] for n in rob], Y, fold_id), blend([M[n][1] for n in rob], Wr),
                                   {n: Wr[i].round(3).tolist() for i, n in enumerate(rob)})
+# Ensamble con tratamiento especial a las 00 UTC: el WRF arranca desde el GFS a esa hora, así que se
+# apila aparte con el GFS interpolado y los modelos de inicialización (honesto: pesos de 2 cortes).
+if SOLO_00:
+    h0_oof = t.hour.values == 0
+    h0_test = d.times[TEST].hour.values == 0
+    extra = ["gfs_interp"] + SOLO_00
+    p00_oof = [M[n][0][h0_oof] for n in pool] + [ALL[n][0][h0_oof] for n in extra]
+    p00_test = [M[n][1][h0_test] for n in pool] + [ALL[n][1][h0_test] for n in extra]
+    W00 = fit_weights(p00_oof, Y[h0_oof])
+    o, te = ens_oof.copy(), blend(preds_test, W_all)
+    o[h0_oof] = honest_stack(p00_oof, Y[h0_oof], fold_id[h0_oof])
+    te[h0_test] = blend(p00_test, W00)
+    cands["ens_stack_00utc"] = (o, te, {"general": cands["ens_stack_todos"][2],
+                                        "00utc": {n: W00[i].round(3).tolist() for i, n in enumerate(pool + extra)}})
 for cn, (o, _, _) in cands.items():
     r = row(cn, o)
-    r["nota"] = "pesos por variable ajustados en 2 cortes, evaluado en el tercero" if "stack" in cn else "promedio simple del mejor de cada familia"
+    r["nota"] = ("ensamble general + ensamble aparte a las 00 UTC con modelos de arranque" if cn == "ens_stack_00utc" else
+                 "pesos por variable ajustados en 2 cortes, evaluado en el tercero" if "stack" in cn else "promedio simple del mejor de cada familia")
     rows.append(r)
 
 table = pd.DataFrame(rows).sort_values("cv_total", ascending=False)
