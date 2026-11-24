@@ -27,7 +27,7 @@ ap.add_argument("--study", default="unet")
 ap.add_argument("--hours", type=float, default=6.0)
 ap.add_argument("--trials", type=int, default=200)
 ap.add_argument("--space", default="v1", choices=["v1", "v2"],
-                help="v2: rango ampliado alrededor del ganador de v1 + red alineada a la corrida del WRF")
+                help="v2: rango ampliado alrededor del ganador de v1 (más ancho, más regularización, ventanas de 24 h)")
 a = ap.parse_args()
 
 LAGSETS = {"corto": [-1, 0, 1], "medio": [-3, -2, -1, 0, 1, 2, 3], "largo": [-6, -4, -3, -2, -1, 0, 1, 2, 3],
@@ -56,7 +56,6 @@ def make_cfg_v2(t: optuna.Trial) -> dict:
     lagset = t.suggest_categorical("ventana", ["largo", "muy_largo"])
     return dict(BASE_CFG,
                 lags_fine=LAGSETS[lagset], lags_coarse=COARSE[lagset], coarse="gru", gru_hist=24, gru_fut=3,
-                run_align=t.suggest_categorical("run_align", [False, True]),
                 width=t.suggest_categorical("width", [64, 96, 128]),
                 coarse_width=t.suggest_categorical("coarse_width", [32, 48, 64]),
                 dropout=t.suggest_float("dropout", 0.1, 0.4),
@@ -65,8 +64,8 @@ def make_cfg_v2(t: optuna.Trial) -> dict:
                 batch=t.suggest_categorical("batch", [16, 32]),
                 epochs=t.suggest_categorical("epochs", [24, 32, 40]),
                 noise=t.suggest_float("noise", 0.05, 0.25),
-                ema=t.suggest_categorical("ema", [0.995, 0.998]),
-                eval_weight=t.suggest_categorical("eval_weight", [1.0, 2.0, 3.0]))
+                ema=t.suggest_categorical("ema", [0.995, 0.998]))
+    # run_align y eval_weight se probaron el 24 nov (Jorge, semillas 0-2): no suman ni solos ni en el ensamble
 
 
 def make_cfg(t: optuna.Trial) -> dict:
@@ -113,9 +112,9 @@ study = optuna.create_study(study_name=a.study, direction="maximize",
 if len(study.trials) == 0 and a.space == "v2":
     # Punto de partida: el ganador de v1 (ensayo 30), sin y con alineación a la corrida del WRF
     v1 = {"ventana": "largo", "width": 64, "coarse_width": 32, "dropout": 0.17, "lr": 1.18e-3, "wd": 4.2e-5,
-          "batch": 32, "epochs": 24, "noise": 0.107, "ema": 0.995, "eval_weight": 1.0}
-    study.enqueue_trial(dict(v1, run_align=False))
-    study.enqueue_trial(dict(v1, run_align=True))
+          "batch": 32, "epochs": 24, "noise": 0.107, "ema": 0.995}
+    study.enqueue_trial(v1)                                   # ganador de v1, como referencia
+    study.enqueue_trial(dict(v1, width=96, dropout=0.25, noise=0.15))
 elif len(study.trials) == 0:
     study.enqueue_trial({"ventana": "medio", "coarse": "cnn", "width": 48, "coarse_width": 32, "dropout": 0.05,
                          "lr": 2e-3, "wd": 1e-4, "batch": 32, "epochs": 24, "noise": 0.03, "ema": 0.995})
