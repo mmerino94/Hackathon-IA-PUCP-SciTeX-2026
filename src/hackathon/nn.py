@@ -66,7 +66,10 @@ class Tensors:
         self.hour = torch.as_tensor(d.hours, device=dev)
         self.stats = {"mu_i": mu_i, "sd_i": sd_i, "mu_d": mu_d, "sd_d": sd_d, "mu_c": mu_c, "sd_c": sd_c,
                       "mu_g": mu_g, "sd_g": sd_g}
-        self.Y = f32(grid4(d.Y.reshape(d.n_tr, P, 4)))
+        Yall = np.zeros((d.n, P, 4), np.float32)
+        Yall[: d.n_tr] = d.Y.reshape(d.n_tr, P, 4)
+        self.Y = f32(grid4(Yall))                                         # filas de test en 0 salvo pseudo-etiquetas
+        self.roww = torch.ones(d.n, device=dev)                           # peso por fila (pseudo-etiquetas < 1)
         hist = 24 if cfg.get("run_align") else cfg.get("gru_hist", 0)
         lags = set(cfg["lags_fine"]) | set(cfg.get("lags_coarse", [])) | set(range(-hist + 1, 1)) \
             | set(range(0, cfg.get("gru_fut", 0) + 1))
@@ -80,6 +83,13 @@ class Tensors:
         gx = (LON - d.glon[0]) / (d.glon[-1] - d.glon[0]) * 2 - 1
         gy = (LAT - d.glat[0]) / (d.glat[-1] - d.glat[0]) * 2 - 1
         self.grid = f32(np.stack([gx, gy], -1)[None])
+
+    def set_pseudo(self, rows: np.ndarray, targets: np.ndarray, weight: float) -> None:
+        """Reemplaza la etiqueta de `rows` por `targets` (len(rows), P, 4) y les da peso `weight` en la pérdida."""
+        ii = torch.as_tensor(rows, device=self.dev)
+        t = targets.reshape(len(rows), NR, NC, 4).transpose(0, 3, 1, 2)
+        self.Y[ii] = torch.as_tensor(np.ascontiguousarray(t), dtype=torch.float32, device=self.dev)
+        self.roww[ii] = weight
 
     @property
     def c_fine(self) -> int:
@@ -181,6 +191,15 @@ class DownscaleNet(nn.Module):
         self.e2 = FiLMRes(w, 2 * w, 64, dr)
         self.e3 = FiLMRes(2 * w, 4 * w, 64, dr)
         self.mid = FiLMRes(4 * w, 4 * w, 64, dr)
+        n_attn = cfg.get("attn", 0)
+        if n_attn:
+            # Transformer en el centro de la U-Net: relaciona zonas lejanas del mapa (valle con valle, costa con sierra)
+            self.pos = nn.Parameter(torch.zeros(1, (NR + 2) // 4 * ((NC + 1) // 4), 4 * w))
+            layer = nn.TransformerEncoderLayer(d_model=4 * w, nhead=8, dim_feedforward=8 * w, dropout=dr,
+                                               batch_first=True, norm_first=True, activation="gelu")
+            self.attn = nn.TransformerEncoder(layer, n_attn)
+        else:
+            self.attn = None
         self.d2 = FiLMRes(6 * w, 2 * w, 64, dr)
         self.d1 = FiLMRes(3 * w, w, 64, dr)
         self.head = nn.Conv2d(w, 4, 1)
@@ -194,6 +213,10 @@ class DownscaleNet(nn.Module):
         e2 = self.e2(F.avg_pool2d(e1, 2), gg)
         e3 = self.e3(F.avg_pool2d(e2, 2), gg)
         m = self.mid(e3, gg)
+        if self.attn is not None:
+            B_, C_, H_, W_ = m.shape
+            tok = m.flatten(2).transpose(1, 2)                            # (B, H·W, C)
+            m = m + self.attn(tok + self.pos).transpose(1, 2).reshape(B_, C_, H_, W_)
         d2 = self.d2(torch.cat([F.interpolate(m, scale_factor=2, mode="bilinear", align_corners=False), e2], 1), gg)
         d1 = self.d1(torch.cat([F.interpolate(d2, scale_factor=2, mode="bilinear", align_corners=False), e1], 1), gg)
         return self.head(d1)[:, :, 1:NR + 1, :NC]                     # recorta el relleno → (B, 4, 70, 35)
@@ -247,7 +270,8 @@ def train(T: Tensors, cfg: dict, tr_rows: np.ndarray, seed: int = 0, epochs: int
             pred = Bp + model(fine, coarse, g, T.grid) * T.C
             ii = torch.as_tensor(idx, device=T.dev)
             ew = cfg.get("eval_weight", 1.0)
-            w = None if ew == 1.0 else torch.where(T.hour[ii] % 3 == 0, ew, 1.0).float()
+            w = T.roww[ii] * (torch.where(T.hour[ii] % 3 == 0, ew, 1.0).float() if ew != 1.0 else 1.0)
+            w = None if bool((w == 1).all()) else w
             loss = metric_loss(pred, T.Y[ii], T.C, w)
             opt.zero_grad(set_to_none=True)
             loss.backward()

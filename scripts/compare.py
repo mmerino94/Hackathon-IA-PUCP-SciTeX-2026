@@ -136,6 +136,12 @@ for r in table.itertuples():
     tp = cands[r.modelo][1] if r.modelo in cands else M[r.modelo][1]
     written[r.modelo] = os.path.relpath(write(r.modelo, tp), REPO)
 
+# Guarda el mejor ensamble (OOF honesto y test) para usarlo como "profesor" de pseudo-etiquetas
+best_ens = max(cands, key=lambda c: next(r_["cv_total"] for r_ in rows if r_["modelo"] == c))
+os.makedirs(os.path.join(REPO, "artifacts", "ens"), exist_ok=True)
+np.save(os.path.join(REPO, "artifacts", "ens", "mejor_oof.npy"), cands[best_ens][0].astype(np.float32))
+np.save(os.path.join(REPO, "artifacts", "ens", "mejor_test.npy"), cands[best_ens][1].astype(np.float32))
+print("mejor ensamble guardado:", best_ens)
 res = {"tabla": table.to_dict("records"), "comparacion_vs_mejor_individual": {"referencia": best_single, **tests},
        "pesos_ensamble": {k: v[2] for k, v in cands.items()}, "submissions": written}
 with open(os.path.join(REPO, "experiments", "resultados.json"), "w") as f:
