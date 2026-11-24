@@ -27,14 +27,21 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 
 ## 2. Dónde estamos
 
-**Leaderboard público: 1.º lugar (equipo SciTeX, 0.47661).** El baseline de los organizadores está en 0.42782.
+**Leaderboard público: 1.º lugar (equipo SciTeX, 0.47859).** Le siguen Backprop Bros (0.45605) y Los ByteChofas (0.43759). El baseline de los organizadores está en 0.42782.
 
-| Submission subida | CV (nuestra validación) | Público Kaggle |
+| Submission subida (24 nov) | CV (nuestra validación) | Público Kaggle |
 |---|---|---|
-| `ens_promedio_diverso`: promedio de LightGBM + U‑Net CNN + U‑Net ConvGRU | 0.473 | **0.47661** |
+| **`ens_stack_todos` v3a**: stacking por variable de la U‑Net de Optuna (3 semillas) + LightGBM + redes previas | **0.4808** | **0.47859** ← mejor actual |
+| `ens_promedio_diverso` v2: promedio de LightGBM + U‑Net CNN + U‑Net ConvGRU | 0.473 | 0.47661 |
 | `gbm_resid_sin_eof`: LightGBM residual | 0.444 | 0.44995 |
 
-**Corriendo ahora:** Optuna de la red (GPU de Kaggle), Optuna de LightGBM (CPU de Kaggle) y más semillas de la U‑Net. Con eso se arma el ensamble final (v3), estimado para el mediodía del 24 nov. La tabla completa de modelos está en [`experiments/RESULTADOS.md`](../experiments/RESULTADOS.md).
+**Optuna de la red: terminado.** 65 configuraciones probadas en la GPU de Kaggle. La mejor U‑Net con 3 semillas sacó **0.4716** de CV ella sola; la anterior sacaba 0.435. Lo que más ayudó:
+- ventana temporal larga (GFS desde t−12 h, fino desde t−6 h);
+- codificador ConvGRU;
+- ancho 64;
+- dropout ~0.17 y ruido de entrada ~0.10.
+
+**Corriendo ahora:** Optuna de LightGBM en la CPU de Kaggle, que termina hacia las 10:45 del 24 nov. Con eso se arma el ensamble final del día. La tabla completa está en [`experiments/RESULTADOS.md`](../experiments/RESULTADOS.md).
 
 ## 3. La data (convenciones que todos deben respetar)
 
@@ -65,9 +72,11 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 
 | Modelo | CV total | Comentario |
 |---|---|---|
-| Ensamble (stacking o promedio diverso) | **0.473** | +0.029 sobre el mejor individual, estadísticamente significativo |
-| LightGBM residual sobre MOS, sin EOF | 0.444 | El mejor individual; gana en T, U y V |
-| U‑Net residual + ConvGRU (24 h de memoria) | 0.435 | La mejor en RH; complementa a LightGBM |
+| Ensamble v3a (stacking por variable) | **0.4808** | +0.009 sobre el mejor individual; IC 90 % [+0.007, +0.012] |
+| U‑Net residual + ConvGRU, ajustada con Optuna (3 semillas) | 0.4716 | El mejor individual; pesa 38–63 % del ensamble según la variable |
+| Ensamble v2 (promedio diverso) | 0.473 | El que subimos primero |
+| LightGBM residual sobre MOS, sin EOF | 0.444 | Sigue aportando en T, U y V dentro del ensamble |
+| U‑Net residual + ConvGRU (24 h de memoria, sin ajustar) | 0.435 | |
 | U‑Net residual + codificador CNN | 0.427 | |
 | MOS (ridge por píxel) | 0.390 | Es la base **B** de los modelos residuales |
 | Climatología / GFS crudo | 0.14 / −0.12 | Referencias |
@@ -121,11 +130,24 @@ Nunca usen un split aleatorio: horas seguidas son casi idénticas y la validaci�
 
 ### 7.2 Calibración: ¿la CV predice Kaggle?
 
-Sí. En nuestras 2 subidas la CV estimó el público con un error ≤ 0.006, y la diferencia entre modelos (+0.029 en CV) se reprodujo en Kaggle (+0.027). Es poca evidencia todavía (2 puntos), pero consistente. El público usa ~10 días y es ruidoso: diferencias menores a ~0.02 ahí no significan nada. **Decidimos con la CV.**
+Sí. Llevamos 3 subidas:
+
+| Envío | CV | Público | Público − CV |
+|---|---|---|---|
+| LightGBM | 0.444 | 0.44995 | +0.006 |
+| Ensamble v2 | 0.473 | 0.47661 | +0.004 |
+| Ensamble v3a | 0.4808 | 0.47859 | −0.002 |
+
+- La CV **ordenó bien los 3 modelos**.
+- El público siempre quedó a menos de 0.006 de la CV.
+- Una diferencia grande, como LightGBM → ensamble (+0.029 en CV), se reprodujo en Kaggle (+0.027).
+- Una diferencia chica, como v2 → v3a (+0.0075 en CV), apareció más pequeña en el público (+0.002). Es lo esperable: el público usa solo ~10 días y no puede resolver diferencias menores a ~0.01. El privado (70 % de los días) es el que cuenta y se parece más a nuestra CV de 46 días.
+
+**Decidimos con la CV, no con el público.**
 
 ### 7.3 Regla de decisión: ¿subo o no subo?
 
-**Primero, la condición de entrada:** solo se plantea subir un modelo si su métrica en la CV es **mejor que la del mejor modelo que ya tenemos** (hoy, 0.473; la cifra vigente está en `experiments/RESULTADOS.md`). Si no la supera, ni se propone: se registra y, como mucho, se prueba dentro del ensamble. Subir algo peor solo para "ver qué da" en el público gasta un envío del equipo y no nos dice nada útil.
+**Primero, la condición de entrada:** solo se plantea subir un modelo si su métrica en la CV es **mejor que la del mejor modelo que ya tenemos** (hoy, **0.4808** del ensamble `ens_stack_todos` v3a; la cifra vigente está en `experiments/RESULTADOS.md`). Si no la supera, ni se propone: se registra y, como mucho, se prueba dentro del ensamble. Subir algo peor solo para "ver qué da" en el público gasta un envío del equipo y no nos dice nada útil.
 
 Si la supera, se sube a Kaggle solo si cumple las tres condiciones:
 
@@ -200,7 +222,9 @@ kaggle competitions download -c hackathon-ia-pucp-2026 && unzip hackathon-ia-puc
 
 python scripts/run_mos.py                       # baselines + base B de cada corte (~2 min) → artifacts/
 python scripts/run_gbm.py --name gbm_resid_sin_eof --drop eof,media_                    # ~20–45 min
-python scripts/run_nn.py  --name unet_gru --cfg '{"coarse": "gru", "lags_fine": [-6,-4,-3,-2,-1,0,1,2,3]}'
+python scripts/run_nn.py  --name unet_optuna --seeds 0 1 2 \
+  --cfg "$(python -c 'import json;print(json.dumps(json.load(open("experiments/optuna/unet_best.json"))["cfg"]))')"
+                                                # mejor red (Optuna); ~50 min en GPU T4, varias horas en CPU
 python scripts/compare.py                       # tabla, IC, Diebold-Mariano, ensambles y submissions/
 ```
 
@@ -215,7 +239,7 @@ Estructura:
 | `src/hackathon/metrics.py` | Score oficial, bootstrap por días, Diebold‑Mariano |
 | `src/hackathon/ensemble.py` | Pesos convexos por variable, evaluación honesta |
 | `scripts/optuna_*.py` | Búsqueda de hiperparámetros (objetivo: cortes 1–2) |
-| `experiments/` | Resultados versionados |
+| `experiments/` | Resultados versionados; `experiments/optuna/` tiene la mejor configuración de la red y los 65 ensayos |
 
 **Para sumar un modelo nuevo al ensamble**, guárdenlo con el registro y `compare.py` lo incluye solo:
 
@@ -243,7 +267,7 @@ Pesos y CSV no se suben a GitHub (`artifacts/` y `submissions/` están en `.giti
 | Frente | Qué hay que hacer | Peso |
 |---|---|---|
 | **Producto** (lo más urgente) | Elegir el usuario y la decisión concreta (heladas en valles para agricultores, viento y frío para andinistas, riesgo por distrito para municipios). Construir la app sobre `app/gfs_forecast.py` con **nuestros pesos**. Agregar la probabilidad de helada (el modelo puede dar incertidumbre). Caché de Open‑Meteo. | 65 pts |
-| Modelo | Integrar los resultados de Optuna, más semillas, ensamble final, `train/submission_notebook.ipynb` reproducible en Kaggle | 35 pts |
+| Modelo | Optuna de la red ya integrado (v3a). Falta el Optuna de LightGBM, el ensamble final y `train/submission_notebook.ipynb` reproducible en Kaggle | 35 pts |
 | Entregables | README del producto, `REPORTE_PRODUCTO.md` (6 preguntas), video ≤ 3 min, formulario antes del 8 dic 23:59 | Admisibilidad |
 | Validación con usuarios | Hablar con 2–3 usuarios reales (agricultor, guía, municipalidad) para el pitch | Valor + originalidad |
 
