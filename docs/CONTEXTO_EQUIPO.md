@@ -21,7 +21,7 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 | Final presencial | Sáb 12 dic, 2–5 p. m. |
 
 **Enlaces:**
-- Repo del equipo: https://github.com/mmerino94/Hackathon-IA-PUCP-SciTeX-2026
+- Repo del equipo: https://github.com/mmerino94/Hackathon-IA-PUCP-SciTeX-2026. **Es privado** para que los otros equipos no vean nuestro trabajo. Para entrar, acepten la invitación que les llega por correo de GitHub; si no la tienen, pásenle su usuario de GitHub a Manuel. Lo volveremos público el 7–8 dic, justo antes de enviar el formulario, porque las bases piden la URL de un repo público. **No lo hagan público antes ni compartan el código fuera del equipo:** las bases prohíben compartir código o predicciones entre equipos.
 - Kaggle: https://www.kaggle.com/competitions/hackathon-ia-pucp-2026
 - Bases y guía: carpeta de Drive de la organización. Si hay contradicción, **prevalecen las bases**: por ejemplo, el video es de **máximo 3 min**.
 
@@ -125,7 +125,9 @@ Sí. En nuestras 2 subidas la CV estimó el público con un error ≤ 0.006, y l
 
 ### 7.3 Regla de decisión: ¿subo o no subo?
 
-Un modelo o ensamble nuevo se sube a Kaggle solo si cumple las tres condiciones:
+**Primero, la condición de entrada:** solo se plantea subir un modelo si su métrica en la CV es **mejor que la del mejor modelo que ya tenemos** (hoy, 0.473; la cifra vigente está en `experiments/RESULTADOS.md`). Si no la supera, ni se propone: se registra y, como mucho, se prueba dentro del ensamble. Subir algo peor solo para "ver qué da" en el público gasta un envío del equipo y no nos dice nada útil.
+
+Si la supera, se sube a Kaggle solo si cumple las tres condiciones:
 
 1. **CV total ≥ mejor CV actual + 0.003.**
 2. **La mejora es real:** en el bootstrap por días, el IC 90 % de la diferencia contra el mejor actual queda **por encima de 0**, o la probabilidad de que supere al mejor es ≥ 0.9. Diebold‑Mariano con p < 0.10 refuerza.
@@ -187,6 +189,8 @@ Para comparar contra nuestro mejor modelo actual, pídanle a Manuel su `oof.npy`
 
 ## 8. Cómo usar el repo
 
+Como el repo es privado, primero acepten la invitación de GitHub; `git clone` les pedirá iniciar sesión (con `gh auth login` o un token).
+
 ```bash
 git clone https://github.com/mmerino94/Hackathon-IA-PUCP-SciTeX-2026.git
 cd Hackathon-IA-PUCP-SciTeX-2026
@@ -228,7 +232,7 @@ Pesos y CSV no se suben a GitHub (`artifacts/` y `submissions/` están en `.giti
 
 ## 9. Reglas de coordinación
 
-- **Los envíos a Kaggle son por equipo** (5 al día) y se reinician a las **7:00 p. m. de Lima** (medianoche UTC). Antes de subir, avisen en el grupo e indiquen la CV y la prueba estadística. En la descripción del envío pongan el nombre del modelo y su CV.
+- **Los envíos a Kaggle son por equipo** (5 al día) y se reinician a las **7:00 p. m. de Lima** (medianoche UTC). Solo se propone un envío si la CV supera a la del mejor modelo actual (sección 7.3). Antes de subir, avisen en el grupo e indiquen la CV y la prueba estadística. En la descripción del envío pongan el nombre del modelo y su CV.
 - **El equipo de Kaggle se llama SciTeX** y debe coincidir exactamente con el nombre de Luma.
 - **Solo la data oficial** para entrenar y predecir. Se permiten modelos preentrenados públicos y features derivadas.
 - Commits pequeños y descriptivos en `main`. Nada de claves de API en el código.
@@ -243,4 +247,4 @@ Pesos y CSV no se suben a GitHub (`artifacts/` y `submissions/` están en `.giti
 | Entregables | README del producto, `REPORTE_PRODUCTO.md` (6 preguntas), video ≤ 3 min, formulario antes del 8 dic 23:59 | Admisibilidad |
 | Validación con usuarios | Hablar con 2–3 usuarios reales (agricultor, guía, municipalidad) para el pitch | Valor + originalidad |
 
-Si quieren probar ideas de modelo, sigan la sección 7. Si su idea mejora la CV del ensamble con la regla de decisión, entra. Si no, no se sube.
+Si quieren probar ideas de modelo, sigan la sección 7. Si su idea mejora la CV de nuestro mejor modelo y cumple la regla de decisión, se plantea subirla. Si no, no se sube.
