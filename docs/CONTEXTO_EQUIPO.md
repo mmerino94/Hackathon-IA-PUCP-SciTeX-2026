@@ -239,7 +239,7 @@ Estructura:
 | `src/hackathon/metrics.py` | Score oficial, bootstrap por días, Diebold‑Mariano |
 | `src/hackathon/ensemble.py` | Pesos convexos por variable, evaluación honesta |
 | `scripts/optuna_*.py` | Búsqueda de hiperparámetros (objetivo: cortes 1–2) |
-| `experiments/` | Resultados versionados; `experiments/optuna/` tiene la mejor configuración de la red y los 65 ensayos |
+| `experiments/` | Resultados versionados; `experiments/optuna/` tiene la mejor configuración de la red y las 3 mejores |
 
 **Para sumar un modelo nuevo al ensamble**, guárdenlo con el registro y `compare.py` lo incluye solo:
 
