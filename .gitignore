@@ -18,3 +18,9 @@ venv/
 # Claves y entorno
 .env
 kaggle.json
+
+# Artefactos pesados del pipeline (predicciones OOF/test, pesos intermedios, submissions)
+artifacts/
+submissions/
+*.npy
+optuna_*.db
