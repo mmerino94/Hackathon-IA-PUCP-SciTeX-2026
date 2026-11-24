@@ -1,6 +1,12 @@
-numpy>=1.24
-pandas>=2.0
-matplotlib>=3.7
-requests>=2.31
-torch>=2.1
-jupyter>=1.0
+# Versiones con las que se corrió el pipeline (Mac M2, Python 3.11). En Kaggle (Python 3.13) también corre.
+numpy==2.4.6
+pandas==3.1.1
+scipy==1.17.1
+scikit-learn==1.9.1
+lightgbm==4.7.0
+optuna==5.1.0
+torch==2.15.0
+matplotlib==3.11.2
+requests==2.34.2
+jupyter==1.1.1
+kaggle
