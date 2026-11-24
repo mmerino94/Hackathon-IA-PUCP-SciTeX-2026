@@ -27,21 +27,25 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 
 ## 2. Dónde estamos
 
-**Leaderboard público: 1.º lugar (equipo SciTeX, 0.47859).** Le siguen Backprop Bros (0.45605) y Los ByteChofas (0.43759). El baseline de los organizadores está en 0.42782.
+**Leaderboard público: 1.º lugar (equipo SciTeX, 0.48758).** Le siguen Backprop Bros (0.45605) y Los ByteChofas (0.43759). El baseline de los organizadores está en 0.42782.
 
 | Submission subida (24 nov) | CV (nuestra validación) | Público Kaggle |
 |---|---|---|
-| **`ens_stack_todos` v3a**: stacking por variable de la U‑Net de Optuna (3 semillas) + LightGBM + redes previas | **0.4808** | **0.47859** ← mejor actual |
-| `ens_promedio_diverso` v2: promedio de LightGBM + U‑Net CNN + U‑Net ConvGRU | 0.473 | 0.47661 |
+| **`ens_jorge_6s_cnn`**: ensamble de las 00 UTC + U‑Net de Optuna con 6 semillas + U‑Net CNN de Jorge | **0.4901** | **0.48758** ← mejor actual |
+| `ens_stack_00utc`: v3a + modelo de arranque a las 00 UTC (`init00`) | 0.4871 | 0.48327 |
+| `ens_stack_todos` v3a: U‑Net de Optuna (3 semillas) + LightGBM + redes previas | 0.4808 | 0.47859 |
+| `ens_promedio_diverso` v2: LightGBM + U‑Net CNN + U‑Net ConvGRU | 0.473 | 0.47661 |
 | `gbm_resid_sin_eof`: LightGBM residual | 0.444 | 0.44995 |
 
-**Optuna de la red: terminado.** 65 configuraciones probadas en la GPU de Kaggle. La mejor U‑Net con 3 semillas sacó **0.4716** de CV ella sola; la anterior sacaba 0.435. Lo que más ayudó:
-- ventana temporal larga (GFS desde t−12 h, fino desde t−6 h);
-- codificador ConvGRU;
-- ancho 64;
-- dropout ~0.17 y ruido de entrada ~0.10.
+**Lo que más subió el score hoy, en orden:**
+1. **Optuna de la red** (65 ensayos en la GPU de Kaggle): la U‑Net pasó de 0.435 a 0.472. Ayudaron la ventana larga, el codificador ConvGRU, el ancho 64 y más regularización.
+2. **El reinicio del WRF a las 00 UTC** (ver sección 4): +0.006 en minutos y sin GPU.
+3. **Más semillas y la red CNN de Jorge** (RTX 2080): +0.003.
 
-**Corriendo ahora:** Optuna de LightGBM en la CPU de Kaggle, que termina hacia las 10:45 del 24 nov. Con eso se arma el ensamble final del día. La tabla completa está en [`experiments/RESULTADOS.md`](../experiments/RESULTADOS.md).
+**Corriendo o pendiente:**
+- Jorge prueba dos ideas nuevas: la red alineada a la corrida del WRF (`run_align`) y más peso a las horas evaluadas (`eval_weight`).
+- Según lo que salga, esta noche corre la segunda ronda de Optuna en Kaggle (`--space v2`).
+- La tabla completa está en [`experiments/RESULTADOS.md`](../experiments/RESULTADOS.md).
 
 ## 3. La data (convenciones que todos deben respetar)
 
@@ -62,8 +66,14 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 
 1. **El test es otra estación.** El train va de febrero a junio (fin de lluvias); el test es julio y agosto (época seca). En las tardes del test la RH del GFS baja a ~37 %, contra ~62 % en el train. Un clasificador separa las horas de train y de test con **AUC = 0.996** (validación adversarial). Consecuencia: los modelos deben **seguir al GFS**, no anclarse al promedio histórico.
 2. **El relieve manda en T.** La temperatura baja −4.1 °C por km (r = −0.93). Los errores grandes de T están en el **fondo de los valles**, por el aire frío que se acumula de noche; en Huaraz un modelo lineal apenas iguala a la climatología.
-3. **El viento es lo más difícil.** El GFS tiene la mitad de la variabilidad del WRF y en relieve complejo casi no se correlaciona con él.
-4. **Trampas:**
+3. **El viento es lo más difícil.** El GFS tiene la mitad de la variabilidad del WRF y en relieve complejo casi no se correlaciona con él. U y V son el **62 % de lo que nos falta** para llegar a 1.0.
+4. **El WRF se reinicia cada día a las 00 UTC desde el GFS** (hallazgo del 24 nov).
+   - Entre las 23 y las 00 UTC los mapas del WRF dan un salto de 2–3 veces el cambio de cualquier otra hora.
+   - A las 00 UTC el GFS interpolado acierta el viento casi perfecto (error 0.13 en unidades de la métrica, contra ~0.9 el resto del día).
+   - Después, el WRF "corre solo" y genera sus propios vientos de valle, así que **el error crece con las horas**. La peor hora es las 21 UTC (4 p. m. en Lima).
+   - El GFS no se reinicia: es una serie continua.
+   - **Cómo lo usamos:** `scripts/run_init00.py` ajusta una ridge por píxel solo con las horas 00 UTC, con las 16 celdas GFS vecinas y la T corregida por altura. A esa hora baja el error de T de 0.33 a 0.09 y el de U y V de ~0.20 a ~0.06. `compare.py` arma un ensamble aparte para esa hora.
+5. **Trampas:**
    - Los flips y rotaciones como aumento de datos están **prohibidos** aquí: la geografía es fija y U/V cambian de signo.
    - No usar el día del año como feature: el test está fuera del rango del train.
    - Acumular medias en **float64**: en float32 la media de millones de valores ~283 K se desvía.
@@ -72,8 +82,13 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 
 | Modelo | CV total | Comentario |
 |---|---|---|
-| Ensamble v3a (stacking por variable) | **0.4808** | +0.009 sobre el mejor individual; IC 90 % [+0.007, +0.012] |
-| U‑Net residual + ConvGRU, ajustada con Optuna (3 semillas) | 0.4716 | El mejor individual; pesa 38–63 % del ensamble según la variable |
+| Ensamble con 00 UTC aparte + redes de 6 semillas (subido) | **0.4901** | Mejor actual |
+| Ensamble con 00 UTC aparte (`ens_stack_00utc`) | 0.4871 | +0.006 sobre v3a |
+| Ensamble v3a (stacking por variable) | 0.4808 | +0.009 sobre el mejor individual de ese momento |
+| **U‑Net de Optuna, 6 semillas** (`unet_optuna_6s`) | **0.4771** | El mejor individual (0–2 en Kaggle, 3–5 de Jorge) |
+| U‑Net de Optuna, 3 semillas | 0.4716 | |
+| U‑Net de Optuna con codificador CNN, 6 semillas | 0.4702 | Aporta diversidad; la mejor en el corte 3 |
+| 2.ª y 3.ª configuración de Optuna (`opt45`, `opt31`), 3 semillas | 0.470 | Casi no suman: se equivocan igual que la mejor |
 | Ensamble v2 (promedio diverso) | 0.473 | El que subimos primero |
 | LightGBM residual sobre MOS, sin EOF | 0.444 | Sigue aportando en T, U y V dentro del ensamble |
 | U‑Net residual + ConvGRU (24 h de memoria, sin ajustar) | 0.435 | |
@@ -87,6 +102,20 @@ Claves que explican el resultado:
 - **Kernels sobre el relieve:** Sobel (pendiente y orientación), Laplaciano (curvatura), TPI multiescala, abrigo de Winstral en 8 direcciones y Gabor. El Laplaciano y el TPI de 36 km están entre las 3 features más importantes para T.
 - **Pérdida igual a la métrica oficial**, en las redes.
 - **Sin las EOF** (componentes principales estacionales): mismo score y menos riesgo de extrapolar.
+- **Tratar aparte las 00 UTC**, la hora en que arranca el WRF.
+
+**Lo que probamos y NO sumó** (no repetir sin una idea nueva):
+
+| Idea | Resultado |
+|---|---|
+| Optuna de LightGBM (8 h de CPU) | Mejor individual (0.448), pero **+0.0001** en el ensamble |
+| Sol en las laderas y eje del valle como features de LightGBM | +0.0006 individual y **−0.0001** en el ensamble |
+| Pesos por antigüedad (Jorge) | Mejora MOS y LightGBM, pero empeora la U‑Net; +0.002 en el ensamble y nada en el corte 3 |
+| Pesos adversariales | Sin mejora |
+| Corregir el sesgo de RH según qué tan seco viene el GFS | Empeora con validación en los 3 cortes |
+| Ensamble con pesos por hora o por régimen (noche/día) | **−0.0005 a −0.0016**: se sobreajusta |
+| **Más semillas de las redes actuales** | Ya saturado: con todas las redes en el ensamble, 3 semillas extra aportan **−0.0001 a +0.0003** |
+| Estado inicial del WRF como dato para las demás horas | Cota superior chica, incluso con el dato real |
 
 ## 6. La métrica oficial
 
@@ -130,15 +159,18 @@ Nunca usen un split aleatorio: horas seguidas son casi idénticas y la validaci�
 
 ### 7.2 Calibración: ¿la CV predice Kaggle?
 
-Sí. Llevamos 3 subidas:
+Sí. Llevamos 5 subidas:
 
 | Envío | CV | Público | Público − CV |
 |---|---|---|---|
 | LightGBM | 0.444 | 0.44995 | +0.006 |
 | Ensamble v2 | 0.473 | 0.47661 | +0.004 |
 | Ensamble v3a | 0.4808 | 0.47859 | −0.002 |
+| Ensamble con 00 UTC | 0.4871 | 0.48327 | −0.004 |
+| Ensamble con 6 semillas y CNN | 0.4901 | 0.48758 | −0.002 |
 
-- La CV **ordenó bien los 3 modelos**.
+- La CV **ordenó bien los 5 modelos**.
+- Las mejoras con explicación física se transfieren bien: 00 UTC dio +0.0063 en CV y +0.0047 en el público.
 - El público siempre quedó a menos de 0.006 de la CV.
 - Una diferencia grande, como LightGBM → ensamble (+0.029 en CV), se reprodujo en Kaggle (+0.027).
 - Una diferencia chica, como v2 → v3a (+0.0075 en CV), apareció más pequeña en el público (+0.002). Es lo esperable: el público usa solo ~10 días y no puede resolver diferencias menores a ~0.01. El privado (70 % de los días) es el que cuenta y se parece más a nuestra CV de 46 días.
@@ -147,7 +179,7 @@ Sí. Llevamos 3 subidas:
 
 ### 7.3 Regla de decisión: ¿subo o no subo?
 
-**Primero, la condición de entrada:** solo se plantea subir un modelo si su métrica en la CV es **mejor que la del mejor modelo que ya tenemos** (hoy, **0.4808** del ensamble `ens_stack_todos` v3a; la cifra vigente está en `experiments/RESULTADOS.md`). Si no la supera, ni se propone: se registra y, como mucho, se prueba dentro del ensamble. Subir algo peor solo para "ver qué da" en el público gasta un envío del equipo y no nos dice nada útil.
+**Primero, la condición de entrada:** solo se plantea subir un modelo si su métrica en la CV es **mejor que la del mejor modelo que ya tenemos** (hoy, **0.4901** del ensamble subido `ens_jorge_6s_cnn`; para subir algo nuevo hace falta **≥ 0.4931**; la cifra vigente está en `experiments/RESULTADOS.md`). Si no la supera, ni se propone: se registra y, como mucho, se prueba dentro del ensamble. Subir algo peor solo para "ver qué da" en el público gasta un envío del equipo y no nos dice nada útil.
 
 Si la supera, se sube a Kaggle solo si cumple las tres condiciones:
 
@@ -221,6 +253,7 @@ pip install -r requirements.txt
 kaggle competitions download -c hackathon-ia-pucp-2026 && unzip hackathon-ia-pucp-2026.zip -d data/
 
 python scripts/run_mos.py                       # baselines + base B de cada corte (~2 min) → artifacts/
+python scripts/run_init00.py                    # modelo de arranque del WRF a las 00 UTC (~2 min)
 python scripts/run_gbm.py --name gbm_resid_sin_eof --drop eof,media_                    # ~20–45 min
 python scripts/run_nn.py  --name unet_optuna --seeds 0 1 2 \
   --cfg "$(python -c 'import json;print(json.dumps(json.load(open("experiments/optuna/unet_best.json"))["cfg"]))')"
@@ -267,7 +300,7 @@ Pesos y CSV no se suben a GitHub (`artifacts/` y `submissions/` están en `.giti
 | Frente | Qué hay que hacer | Peso |
 |---|---|---|
 | **Producto** (lo más urgente) | Elegir el usuario y la decisión concreta (heladas en valles para agricultores, viento y frío para andinistas, riesgo por distrito para municipios). Construir la app sobre `app/gfs_forecast.py` con **nuestros pesos**. Agregar la probabilidad de helada (el modelo puede dar incertidumbre). Caché de Open‑Meteo. | 65 pts |
-| Modelo | Optuna de la red ya integrado (v3a). Falta el Optuna de LightGBM, el ensamble final y `train/submission_notebook.ipynb` reproducible en Kaggle | 35 pts |
+| Modelo | Probar `run_align` y `eval_weight` (Jorge) → Optuna v2 en Kaggle → ensamble final. Reentrenar los modelos finales con `--save-weights` para el producto. `train/submission_notebook.ipynb` reproducible en Kaggle | 35 pts |
 | Entregables | README del producto, `REPORTE_PRODUCTO.md` (6 preguntas), video ≤ 3 min, formulario antes del 8 dic 23:59 | Admisibilidad |
 | Validación con usuarios | Hablar con 2–3 usuarios reales (agricultor, guía, municipalidad) para el pitch | Valor + originalidad |
 
