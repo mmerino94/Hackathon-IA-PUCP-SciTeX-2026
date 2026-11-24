@@ -51,17 +51,19 @@ def grid_pairs(rows: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 def fit_predict(ctx: Context, B: np.ndarray, tr_rows: np.ndarray, pred_rows: np.ndarray, params: dict,
                 frac: float = 0.2, seed: int = 0, weights: np.ndarray | None = None,
-                verbose: bool = False) -> tuple[np.ndarray, dict]:
+                verbose: bool = False, drop: tuple = ()) -> tuple[np.ndarray, dict]:
     import lightgbm as lgb
     rng = np.random.default_rng(seed)
     N = int(frac * len(tr_rows) * P)
     r = rng.choice(tr_rows, N)
     p = rng.integers(0, P, N)
-    Xtr = pair_features(ctx, B, r, p)
+    names = feature_names(ctx)
+    keep = np.array([not any(n.startswith(x) for x in drop) for n in names])
+    names = [n for n, k_ in zip(names, keep) if k_]
+    Xtr = pair_features(ctx, B, r, p)[:, keep]
     Yf = ctx.d.Y.reshape(ctx.d.n_tr, P, 4)
     R = Yf[r, p] - B[r, p]
     w = None if weights is None else weights[r]
-    names = feature_names(ctx)
     pred = np.empty((len(pred_rows), P, 4), np.float32)
     imp = {}
     models = []
@@ -77,7 +79,7 @@ def fit_predict(ctx: Context, B: np.ndarray, tr_rows: np.ndarray, pred_rows: np.
     for s in range(0, len(pred_rows), 40):
         rows = pred_rows[s:s + 40]
         rr, pp = grid_pairs(rows)
-        Xp = pair_features(ctx, B, rr, pp)
+        Xp = pair_features(ctx, B, rr, pp)[:, keep]
         out = np.stack([m.predict(Xp) for m in models], 1).reshape(len(rows), P, 4)
         pred[s:s + 40] = B[rows] + out
     return pred, imp

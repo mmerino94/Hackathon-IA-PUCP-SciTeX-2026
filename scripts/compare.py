@@ -51,13 +51,28 @@ preds_test = [M[n][1] for n in pool]
 W_all = fit_weights(preds_oof, Y)
 ens_oof = honest_stack(preds_oof, Y, fold_id)
 cands["ens_stack_todos"] = (ens_oof, blend(preds_test, W_all), {n: W_all[i].round(3).tolist() for i, n in enumerate(pool)})
-top3 = pool[:3]
-avg_oof = blend([M[n][0] for n in top3], np.full((3, 4), 1 / 3))
-avg_test = blend([M[n][1] for n in top3], np.full((3, 4), 1 / 3))
-cands["ens_promedio_top3"] = (avg_oof, avg_test, {n: [round(1 / 3, 3)] * 4 for n in top3})
+# Promedio diverso: el mejor modelo de cada familia (LightGBM, red con codificador CNN, red con ConvGRU)
+def fam(n):
+    m = M[n][2]
+    if m.get("familia") == "red":
+        return "red_" + m.get("cfg", {}).get("coarse", "cnn")
+    return m.get("familia", n)
+best_by_fam = {}
+for n in pool:
+    best_by_fam.setdefault(fam(n), n)
+div = [best_by_fam[f] for f in best_by_fam if f in {"LightGBM", "red_cnn", "red_gru"}]
+wd = np.full((len(div), 4), 1 / len(div))
+cands["ens_promedio_diverso"] = (blend([M[n][0] for n in div], wd), blend([M[n][1] for n in div], wd),
+                                 {n: [round(1 / len(div), 3)] * 4 for n in div})
+# Ensamble robusto: solo modelos sin features estacionales extrapolables (sin EOF) + redes
+rob = [n for n in pool if n == "gbm_resid_sin_eof" or fam(n).startswith("red_")]
+if len(rob) >= 2:
+    Wr = fit_weights([M[n][0] for n in rob], Y)
+    cands["ens_stack_robusto"] = (honest_stack([M[n][0] for n in rob], Y, fold_id), blend([M[n][1] for n in rob], Wr),
+                                  {n: Wr[i].round(3).tolist() for i, n in enumerate(rob)})
 for cn, (o, _, _) in cands.items():
     r = row(cn, o)
-    r["nota"] = "pesos por variable ajustados en 2 cortes, evaluado en el tercero" if "stack" in cn else "promedio simple"
+    r["nota"] = "pesos por variable ajustados en 2 cortes, evaluado en el tercero" if "stack" in cn else "promedio simple del mejor de cada familia"
     rows.append(r)
 
 table = pd.DataFrame(rows).sort_values("cv_total", ascending=False)

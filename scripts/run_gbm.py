@@ -24,6 +24,9 @@ ap.add_argument("--params", default="{}")
 ap.add_argument("--frac", type=float, default=0.2)
 ap.add_argument("--weights", default="none", choices=["none", "adversarial", "recency"])
 ap.add_argument("--folds", type=int, nargs="+", default=[0, 1, 2, -1])
+ap.add_argument("--temper", type=float, default=0.35, help="potencia de los pesos adversariales (1 = crudos)")
+ap.add_argument("--drop", default="", help="prefijos de features a excluir, separados por coma")
+ap.add_argument("--halflife", type=float, default=30.0, help="vida media (días) de los pesos por cercanía")
 a = ap.parse_args()
 
 params = dict(DEFAULT, **json.loads(a.params))
@@ -34,7 +37,8 @@ OOF, TEST = oof_rows(d), test_rows(d)
 Yf = d.Y.reshape(d.n_tr, P, 4)
 w_all = None
 if a.weights == "adversarial":
-    w_all = np.load(os.path.join(ARTIFACTS, "adversarial_weights.npy"))
+    w_all = np.load(os.path.join(ARTIFACTS, "adversarial_weights.npy")) ** a.temper
+    w_all = w_all / w_all[: d.n_tr].mean()
 oof = np.full((len(OOF), P, 4), np.nan, np.float32)
 test = None
 imps = {}
@@ -47,8 +51,9 @@ for k in a.folds:
     w = w_all
     if a.weights == "recency":   # vida media de 30 días contando desde el final del corte
         age = (d.times[tr_rows].max() - d.times).total_seconds().values / 86400
-        w = 0.5 ** (np.clip(age, 0, None) / 30)
-    pred, imp = fit_predict(ctx, B, tr_rows, rows, params, frac=a.frac, seed=k + 10, weights=w)
+        w = 0.5 ** (np.clip(age, 0, None) / a.halflife)
+    pred, imp = fit_predict(ctx, B, tr_rows, rows, params, frac=a.frac, seed=k + 10, weights=w,
+                            drop=tuple(x for x in a.drop.split(",") if x))
     imps[f"corte{k}"] = imp
     if k >= 0:
         oof[np.isin(OOF, rows)] = pred
@@ -59,6 +64,6 @@ for k in a.folds:
     del B
 if test is not None and not np.isnan(oof).any():
     registry.save(d, a.name, oof, test, {"familia": "LightGBM", "params": params, "frac": a.frac,
-                                         "pesos": a.weights, "importancias": imps,
+                                         "pesos": a.weights, "excluidas": a.drop, "temper": a.temper, "halflife": a.halflife, "importancias": imps,
                                          "minutos": round((time.time() - t0) / 60, 1)})
 print(f"[{a.name}] listo en {(time.time() - t0) / 60:.1f} min", flush=True)

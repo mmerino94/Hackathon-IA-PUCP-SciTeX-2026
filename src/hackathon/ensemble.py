@@ -13,7 +13,11 @@ def convex_weights(preds: list[np.ndarray], y: np.ndarray, var: int) -> np.ndarr
     """Pesos convexos que minimizan el MSE de una variable. preds: lista de (rows, P, 4)."""
     A = np.stack([p[..., var].ravel().astype(np.float64) for p in preds], 1)
     b = y[..., var].ravel().astype(np.float64)
-    G, h = A.T @ A, A.T @ b
+    # Con Σw = 1, restar una constante a todo no cambia la solución; centrar y escalar evita que
+    # el optimizador se estanque con T en Kelvin (~283).
+    c, s = b.mean(), b.std() + 1e-9
+    A, b = (A - c) / s, (b - c) / s
+    G, h = A.T @ A / len(b), A.T @ b / len(b)
     m = len(preds)
     fun = lambda w: w @ G @ w - 2 * w @ h
     jac = lambda w: 2 * G @ w - 2 * h
