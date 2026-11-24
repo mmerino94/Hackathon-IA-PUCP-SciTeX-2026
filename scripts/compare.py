@@ -82,10 +82,15 @@ if SOLO_00:
     p00_oof = [M[n][0][h0_oof] for n in pool] + [ALL[n][0][h0_oof] for n in extra]
     p00_test = [M[n][1][h0_test] for n in pool] + [ALL[n][1][h0_test] for n in extra]
     W00 = fit_weights(p00_oof, Y[h0_oof])
-    o, te = ens_oof.copy(), blend(preds_test, W_all)
+    # El resto de horas con pesos ajustados SIN las 00 UTC (esa hora ya tiene su propio ensamble)
+    nh, nh_t = ~h0_oof, ~h0_test
+    Wr = fit_weights([p[nh] for p in preds_oof], Y[nh])
+    o, te = np.empty_like(ens_oof), np.empty_like(cands["ens_stack_todos"][1])
+    o[nh] = honest_stack([p[nh] for p in preds_oof], Y[nh], fold_id[nh])
+    te[nh_t] = blend([p[nh_t] for p in preds_test], Wr)
     o[h0_oof] = honest_stack(p00_oof, Y[h0_oof], fold_id[h0_oof])
     te[h0_test] = blend(p00_test, W00)
-    cands["ens_stack_00utc"] = (o, te, {"general": cands["ens_stack_todos"][2],
+    cands["ens_stack_00utc"] = (o, te, {"resto": {n: Wr[i].round(3).tolist() for i, n in enumerate(pool)},
                                         "00utc": {n: W00[i].round(3).tolist() for i, n in enumerate(pool + extra)}})
 for cn, (o, _, _) in cands.items():
     r = row(cn, o)

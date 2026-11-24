@@ -14,7 +14,7 @@ import numpy as np
 
 from hackathon import registry
 from hackathon.data import ARTIFACTS, P, fold_masks, load, oof_rows, test_rows
-from hackathon.features import build_context
+from hackathon.features import add_solar, build_context
 from hackathon.gbm import DEFAULT, fit_predict
 from hackathon.metrics import score
 
@@ -26,6 +26,7 @@ ap.add_argument("--weights", default="none", choices=["none", "adversarial", "re
 ap.add_argument("--folds", type=int, nargs="+", default=[0, 1, 2, -1])
 ap.add_argument("--temper", type=float, default=0.35, help="potencia de los pesos adversariales (1 = crudos)")
 ap.add_argument("--drop", default="", help="prefijos de features a excluir, separados por coma")
+ap.add_argument("--solar", action="store_true", help="agrega features de sol en laderas y eje de valle")
 ap.add_argument("--halflife", type=float, default=30.0, help="vida media (días) de los pesos por cercanía")
 a = ap.parse_args()
 
@@ -33,6 +34,8 @@ params = dict(DEFAULT, **json.loads(a.params))
 t0 = time.time()
 d = load()
 ctx = build_context(d)
+if a.solar:
+    ctx = add_solar(ctx)
 OOF, TEST = oof_rows(d), test_rows(d)
 Yf = d.Y.reshape(d.n_tr, P, 4)
 w_all = None
@@ -64,6 +67,6 @@ for k in a.folds:
     del B
 if test is not None and not np.isnan(oof).any():
     registry.save(d, a.name, oof, test, {"familia": "LightGBM", "params": params, "frac": a.frac,
-                                         "pesos": a.weights, "excluidas": a.drop, "temper": a.temper, "halflife": a.halflife, "importancias": imps,
+                                         "pesos": a.weights, "solar": a.solar, "excluidas": a.drop, "temper": a.temper, "halflife": a.halflife, "importancias": imps,
                                          "minutos": round((time.time() - t0) / 60, 1)})
 print(f"[{a.name}] listo en {(time.time() - t0) / 60:.1f} min", flush=True)

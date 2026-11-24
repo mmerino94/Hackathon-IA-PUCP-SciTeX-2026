@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import numpy as np
+import pandas as pd
 from scipy import ndimage
 
 from .data import NC, NR, P, Data, interp_gfs, interp_matrix, shift_idx
@@ -113,6 +114,7 @@ class Context:
     pcs: np.ndarray                    # (n, K) componentes principales del GFS completo
     dmeans: np.ndarray                 # (n, 4) promedio del dominio de cada variable
     lags: dict = field(default_factory=dict)
+    solar: dict | None = None          # geometría solar y del valle (opcional, ver add_solar)
 
     def lag(self, h: int) -> np.ndarray:
         if h not in self.lags:
@@ -163,3 +165,77 @@ def build_context(d: Data, n_pcs: int = 8) -> Context:
     dmeans = I.mean(1).astype(np.float32)
     return Context(d=d, I=I, static=S, static_names=names, raw=raw, gamma=gamma.astype(np.float32),
                    harm=harm, pcs=pcs, dmeans=dmeans)
+
+
+def add_solar(ctx: Context, lat0: float = -9.25, lon0: float = -77.5, sigma_valle: float = 2.0) -> Context:
+    """Agrega al contexto la geometría solar por hora y la de cada ladera y valle.
+
+    - Por hora: coseno del ángulo cenital y azimut del sol (centro del dominio), en t y en t−1, t−2, t−3 h.
+    - Por píxel: pendiente y orientación de la ladera; eje del valle (Hessiano del relieve suavizado),
+      orientado hacia donde sube el valle, y su anisotropía (qué tan "valle" es).
+    Con eso pair_features calcula el sol que recibe cada ladera (calentamiento → vientos de valle).
+    """
+    d = ctx.d
+    phi = np.deg2rad(lat0)
+
+    def sun(times):
+        doy = times.dayofyear.values
+        hutc = times.hour.values + times.minute.values / 60
+        dec = np.deg2rad(23.44) * np.sin(2 * np.pi * (284 + doy) / 365)
+        H = np.deg2rad(15 * (hutc + lon0 / 15 - 12))
+        cz = np.sin(phi) * np.sin(dec) + np.cos(phi) * np.cos(dec) * np.cos(H)
+        az = np.arctan2(-np.sin(H), np.tan(dec) * np.cos(phi) - np.sin(phi) * np.cos(H))
+        return cz, az
+
+    cz, az = [], []
+    for back in range(4):
+        c, a = sun(d.times - pd.Timedelta(hours=back))
+        cz.append(c); az.append(a)
+    gx, gy = ctx.raw["gx"], ctx.raw["gy"]
+    beta = np.arctan(np.hypot(gx, gy))
+    aspect = np.arctan2(-gx, -gy)                     # hacia dónde mira la ladera (desde el norte, horario)
+    zs = ndimage.gaussian_filter(d.dem.astype(np.float64), sigma_valle, mode="nearest")
+    zyy = ndimage.gaussian_filter(d.dem.astype(np.float64), sigma_valle, order=(2, 0), mode="nearest")
+    zxx = ndimage.gaussian_filter(d.dem.astype(np.float64), sigma_valle, order=(0, 2), mode="nearest")
+    zxy = ndimage.gaussian_filter(d.dem.astype(np.float64), sigma_valle, order=(1, 1), mode="nearest")
+    # Eje del valle = autovector de la menor curvatura en valor absoluto (a lo largo del valle)
+    tr, det = zxx + zyy, zxx * zyy - zxy ** 2
+    disc = np.sqrt(np.maximum(tr ** 2 / 4 - det, 0))
+    l1, l2 = tr / 2 + disc, tr / 2 - disc
+    lam_axis = np.where(np.abs(l1) < np.abs(l2), l1, l2)
+    ax_x, ax_y = zxy, lam_axis - zxx                   # (x = este, y = norte): (A − λI)v = 0
+    bad = np.hypot(ax_x, ax_y) < 1e-12
+    ax_x, ax_y = np.where(bad, lam_axis - zyy, ax_x), np.where(bad, zxy, ax_y)
+    nrm = np.hypot(ax_x, ax_y) + 1e-12
+    ax_x, ax_y = ax_x / nrm, ax_y / nrm
+    gsy = ndimage.sobel(zs, axis=0, mode="nearest"); gsx = ndimage.sobel(zs, axis=1, mode="nearest")
+    sgn = np.where(ax_x * gsx + ax_y * gsy >= 0, 1.0, -1.0)   # apunta hacia donde sube el valle
+    ax_x, ax_y = ax_x * sgn, ax_y * sgn
+    anis = np.abs(l1 - l2) / (np.abs(l1) + np.abs(l2) + 1e-12)
+    ctx.solar = {"cz": np.stack(cz, 1).astype(np.float32), "az": np.stack(az, 1).astype(np.float32),
+                 "beta": beta.ravel(), "aspect": aspect.ravel(), "ax_x": ax_x.ravel(), "ax_y": ax_y.ravel(),
+                 "anis": anis.ravel()}
+    return ctx
+
+
+def solar_pairs(ctx: Context, r: np.ndarray, p: np.ndarray, I: np.ndarray) -> np.ndarray:
+    """Features solares y de valle para pares (fila, píxel): (N, 7)."""
+    s = ctx.solar
+    beta, asp = s["beta"][p], s["aspect"][p]
+    inc = []
+    for back in range(4):
+        cz, az = s["cz"][r, back], s["az"][r, back]
+        sz = np.sqrt(np.clip(1 - cz ** 2, 0, 1))
+        ci = cz * np.cos(beta) + sz * np.sin(beta) * np.cos(az - asp)
+        inc.append(np.where(cz > 0, np.clip(ci, 0, None), 0.0))
+    inc_t = inc[0]
+    inc_3h = np.mean(inc, 0)                                   # calentamiento acumulado de la ladera
+    flat = np.clip(s["cz"][r, 0], 0, None)
+    u, v = I[:, 2], I[:, 3]
+    along = u * s["ax_x"][p] + v * s["ax_y"][p]                # viento GFS a lo largo del valle (+ = valle arriba)
+    return np.stack([inc_t, inc_3h, inc_t - flat, inc_3h - np.mean([np.clip(s["cz"][r, b], 0, None) for b in range(4)], 0),
+                     along, s["anis"][p] * along, s["anis"][p]], 1)
+
+
+SOLAR_NAMES = ["sol_ladera", "sol_ladera_3h", "sol_ladera_vs_plano", "sol_ladera_vs_plano_3h",
+               "valle_viento_eje", "valle_viento_eje_x_anis", "valle_anisotropia"]

@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from .data import NC, P
-from .features import Context, es_hpa
+from .features import SOLAR_NAMES, Context, es_hpa, solar_pairs
 
 LAGS = (-3, -1, 0, 1, 3)
 
@@ -18,6 +18,8 @@ def feature_names(ctx: Context) -> list[str]:
     n += list(ctx.static_names)
     n += ["hora_sin", "hora_cos", "hora_sin2", "hora_cos2", "gamma"]
     n += [f"eof{i + 1}" for i in range(ctx.pcs.shape[1])] + [f"media_{x}" for x in v]
+    if ctx.solar is not None:
+        n += SOLAR_NAMES
     return n
 
 
@@ -42,6 +44,8 @@ def pair_features(ctx: Context, B: np.ndarray, r: np.ndarray, p: np.ndarray) -> 
     cols.append(np.stack([t_phys + 273.15, rh_phys, e, np.hypot(u, v), u * gx + v * gy, sx_w], 1))
     cols.append(ctx.static.reshape(ctx.static.shape[0], -1)[:, p].T)
     cols.append(np.concatenate([ctx.harm[r], ctx.gamma[r][:, None], ctx.pcs[r], ctx.dmeans[r]], 1))
+    if ctx.solar is not None:
+        cols.append(solar_pairs(ctx, r, p, I))
     return np.concatenate(cols, 1).astype(np.float32)
 
 

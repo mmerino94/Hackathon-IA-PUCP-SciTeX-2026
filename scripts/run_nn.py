@@ -26,6 +26,7 @@ ap.add_argument("--seeds", type=int, nargs="+", default=[0])
 ap.add_argument("--folds", type=int, nargs="+", default=[0, 1, 2, -1])
 ap.add_argument("--epochs", type=int, default=None)
 ap.add_argument("--no-save", action="store_true")
+ap.add_argument("--save-weights", action="store_true", help="guarda los pesos del ajuste final (para el producto)")
 a = ap.parse_args()
 
 cfg = dict(BASE_CFG, **json.loads(a.cfg))
@@ -52,6 +53,11 @@ for k in a.folds:
         t1 = time.time()
         model = train(T, cfg, tr_rows, seed=s, verbose=(s == a.seeds[0]))
         preds.append(predict(model, T, rows))
+        if k < 0 and a.save_weights:
+            import torch
+            wdir = registry.model_dir(a.name)
+            torch.save({"state_dict": {n_: v.cpu() for n_, v in model.state_dict().items()}, "cfg": cfg,
+                        "stats": T.stats, "seed": s}, os.path.join(wdir, f"pesos_s{s}.pt"))
         msg = f"  corte {k} semilla {s}: {time.time() - t1:.0f}s"
         if k >= 0:
             msg += f" · score {score(preds[-1], Yf[rows])[0]:.4f}"

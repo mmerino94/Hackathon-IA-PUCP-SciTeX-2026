@@ -63,8 +63,12 @@ class Tensors:
         mu_g, sd_g = _norm_stats(G[sub], 0)
         self.G = f32((G - mu_g) / sd_g)
         self.H = f32(ctx.harm)
+        self.hour = torch.as_tensor(d.hours, device=dev)
+        self.stats = {"mu_i": mu_i, "sd_i": sd_i, "mu_d": mu_d, "sd_d": sd_d, "mu_c": mu_c, "sd_c": sd_c,
+                      "mu_g": mu_g, "sd_g": sd_g}
         self.Y = f32(grid4(d.Y.reshape(d.n_tr, P, 4)))
-        lags = set(cfg["lags_fine"]) | set(cfg.get("lags_coarse", [])) | set(range(-cfg.get("gru_hist", 0) + 1, 1)) \
+        hist = 24 if cfg.get("run_align") else cfg.get("gru_hist", 0)
+        lags = set(cfg["lags_fine"]) | set(cfg.get("lags_coarse", [])) | set(range(-hist + 1, 1)) \
             | set(range(0, cfg.get("gru_fut", 0) + 1))
         self.lag = {h: torch.as_tensor(ctx.lag(h) if h else np.arange(d.n), device=dev) for h in lags}
         self.C = torch.as_tensor(OFICIAL, dtype=torch.float32, device=dev).view(1, 4, 1, 1)
@@ -89,18 +93,25 @@ class Tensors:
             dyn = dyn + noise * torch.randn_like(dyn)
         fine = torch.cat([dyn, self.Bn[ii], self.D[ii], self.S.expand(len(idx), -1, -1, -1)], 1)
         fine = F.pad(fine, (0, 1, 1, 1), mode="replicate")
+        mask = None
         if cfg["coarse"] == "gru":
-            steps = list(range(-cfg["gru_hist"] + 1, cfg["gru_fut"] + 1))
+            run = cfg.get("run_align", False)
+            steps = list(range(-23 if run else -cfg["gru_hist"] + 1, cfg["gru_fut"] + 1))
             seq = []
             for h in steps:
                 j = self.lag[h][ii]
                 hh = self.H[j][:, :2, None, None].expand(-1, -1, self.Xc.shape[2], self.Xc.shape[3])
                 seq.append(torch.cat([self.Xc[j], hh], 1))
             coarse = torch.stack(seq, 1)                                  # (B, T, 6, 17, 13)
+            if run:   # el WRF arranca a las 00 UTC: la memoria empieza ahí (pasos anteriores se ignoran)
+                lead = self.hour[ii]
+                mask = torch.stack([torch.as_tensor(h, device=self.dev) >= -lead for h in steps], 1)   # (B, T)
         else:
             coarse = torch.cat([self.Xc[self.lag[h][ii]] for h in cfg["lags_coarse"]], 1)
         if noise > 0:
             coarse = coarse + noise * torch.randn_like(coarse)
+        if mask is not None:
+            coarse = (coarse, mask)
         return fine, coarse, self.G[ii], self.Bp[ii]
 
 
@@ -142,14 +153,18 @@ class ConvGRU(nn.Module):
         self.gates = nn.Conv2d(2 * ch, 2 * ch, 3, padding=1)
         self.cand = nn.Conv2d(2 * ch, ch, 3, padding=1)
 
-    def forward(self, seq):                                           # (B, T, C, H, W)
+    def forward(self, seq):                                           # (B, T, C, H, W) o ((B, T, C, H, W), máscara (B, T))
+        mask = None
+        if isinstance(seq, tuple):
+            seq, mask = seq
         B, T, _, H, W = seq.shape
         h = torch.zeros(B, self.ch, H, W, device=seq.device)
         for t in range(T):
             x = F.gelu(self.inp(seq[:, t]))
             z, r = torch.sigmoid(self.gates(torch.cat([x, h], 1))).chunk(2, 1)
             c = torch.tanh(self.cand(torch.cat([x, r * h], 1)))
-            h = (1 - z) * h + z * c
+            hn = (1 - z) * h + z * c
+            h = hn if mask is None else torch.where(mask[:, t, None, None, None], hn, h)
         return h
 
 
@@ -184,8 +199,11 @@ class DownscaleNet(nn.Module):
         return self.head(d1)[:, :, 1:NR + 1, :NC]                     # recorta el relleno → (B, 4, 70, 35)
 
 
-def metric_loss(pred, y, C):
-    mse = ((pred - y) ** 2).mean(dim=(0, 2, 3))
+def metric_loss(pred, y, C, w=None):
+    if w is None:
+        mse = ((pred - y) ** 2).mean(dim=(0, 2, 3))
+    else:   # pesos por muestra (p. ej. más peso a las horas 00, 03, …, 21 UTC que evalúa Kaggle)
+        mse = (w[:, None, None, None] * (pred - y) ** 2).mean(dim=(2, 3)).sum(0) / w.sum()
     return (torch.sqrt(mse + 1e-8) / C.view(-1)).mean()
 
 
@@ -227,7 +245,10 @@ def train(T: Tensors, cfg: dict, tr_rows: np.ndarray, seed: int = 0, epochs: int
             idx = perm[s:s + bs]
             fine, coarse, g, Bp = T.batch(idx, noise=cfg.get("noise", 0.0))
             pred = Bp + model(fine, coarse, g, T.grid) * T.C
-            loss = metric_loss(pred, T.Y[torch.as_tensor(idx, device=T.dev)], T.C)
+            ii = torch.as_tensor(idx, device=T.dev)
+            ew = cfg.get("eval_weight", 1.0)
+            w = None if ew == 1.0 else torch.where(T.hour[ii] % 3 == 0, ew, 1.0).float()
+            loss = metric_loss(pred, T.Y[ii], T.C, w)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
