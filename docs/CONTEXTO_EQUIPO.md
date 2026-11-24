@@ -256,7 +256,7 @@ Pesos y CSV no se suben a GitHub (`artifacts/` y `submissions/` están en `.giti
 
 ## 9. Reglas de coordinación
 
-- **Los envíos a Kaggle son por equipo** (5 al día) y se reinician a las **7:00 p. m. de Lima** (medianoche UTC). Solo se propone un envío si la CV supera a la del mejor modelo actual (sección 7.3). Antes de subir, avisen en el grupo e indiquen la CV y la prueba estadística. En la descripción del envío pongan el nombre del modelo y su CV.
+- **Los envíos a Kaggle son por equipo** (10 al día, según el contador de Kaggle) y se reinician a las **7:00 p. m. de Lima** (medianoche UTC). Solo se propone un envío si la CV supera a la del mejor modelo actual (sección 7.3). Antes de subir, avisen en el grupo e indiquen la CV y la prueba estadística. En la descripción del envío pongan el nombre del modelo y su CV.
 - **El equipo de Kaggle se llama SciTeX** y debe coincidir exactamente con el nombre de Luma.
 - **Solo la data oficial** para entrenar y predecir. Se permiten modelos preentrenados públicos y features derivadas.
 - Commits pequeños y descriptivos en `main`. Nada de claves de API en el código.
