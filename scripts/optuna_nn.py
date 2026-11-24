@@ -99,7 +99,8 @@ with open(os.path.join(out_dir, f"{a.study}_best.json"), "w") as f:
     json.dump({"score_cortes_1_2": best.value, "params": best.params, "cfg": best.user_attrs["cfg"],
                "n_ensayos": len(study.trials)}, f, indent=1)
 # Las 3 mejores configuraciones distintas (para ensamblar diversidad)
-done = [t for t in study.trials if t.value is not None]
+# Solo ensayos completos: los podados guardan como valor el score parcial del corte 1 (más fácil) y no son comparables
+done = [t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE]
 top = sorted(done, key=lambda t: -t.value)[:3]
 with open(os.path.join(out_dir, f"{a.study}_top3.json"), "w") as f:
     json.dump([{"score": t.value, "cfg": t.user_attrs["cfg"]} for t in top], f, indent=1)
