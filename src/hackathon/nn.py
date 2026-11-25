@@ -57,6 +57,18 @@ class Tensors:
         mu_d, sd_d = _norm_stats(D[sub], (0, 2))
         self.D = f32(((D - mu_d[None, :, None]) / sd_d[None, :, None]).reshape(d.n, 4, NR, NC))
         self.S = f32(ctx.static)[None]
+        self.rot = None
+        if cfg.get("rot_valle"):
+            # Eje local del valle (hacia donde sube): el viento se expresa a lo largo y a través del valle
+            from .features import add_solar
+            if ctx.solar is None:
+                add_solar(ctx)
+            ax = ctx.solar["ax_x"].reshape(NR, NC); ay = ctx.solar["ax_y"].reshape(NR, NC)
+            self.rot = f32(np.stack([ax, ay])[None])                       # (1, 2, 70, 35)
+            u, v = ctx.I[..., 2].reshape(d.n, NR, NC), ctx.I[..., 3].reshape(d.n, NR, NC)
+            along, across = u * ax + v * ay, -u * ay + v * ax
+            sw = float(np.sqrt(ctx.I[sub][..., 2:].var()))
+            self.Wrot = f32(np.stack([along, across], 1) / sw)               # (n, 2, 70, 35)
         mu_c, sd_c = _norm_stats(d.X[sub], (0, 1, 2))
         self.Xc = f32(((d.X - mu_c) / sd_c).transpose(0, 3, 1, 2))      # (n, 4, 17, 13), fila 0 = norte
         G = np.concatenate([ctx.harm, ctx.gamma[:, None] * 1000, ctx.pcs, ctx.dmeans], 1)
@@ -93,7 +105,17 @@ class Tensors:
 
     @property
     def c_fine(self) -> int:
-        return 4 * len(self.cfg["lags_fine"]) + 4 + 4 + self.S.shape[1]
+        return 4 * len(self.cfg["lags_fine"]) + 4 + 4 + self.S.shape[1] + (2 if self.rot is not None else 0)
+
+    def to_phys(self, out: torch.Tensor) -> torch.Tensor:
+        """Salida de la red → corrección en unidades físicas. Con rot_valle, U y V salen a lo largo/través del valle."""
+        if self.rot is None:
+            return out * self.C
+        sw = 0.5 * (self.C[0, 2] + self.C[0, 3])
+        a, c = out[:, 2:3] * sw, out[:, 3:4] * sw
+        ax, ay = self.rot[:, 0:1], self.rot[:, 1:2]
+        du, dv = a * ax - c * ay, a * ay + c * ax
+        return torch.cat([out[:, 0:2] * self.C[:, 0:2], du, dv], 1)
 
     def batch(self, idx: np.ndarray, noise: float = 0.0):
         ii = torch.as_tensor(idx, device=self.dev)
@@ -101,7 +123,10 @@ class Tensors:
         dyn = torch.cat([self.I[self.lag[h][ii]] for h in cfg["lags_fine"]], 1)
         if noise > 0:
             dyn = dyn + noise * torch.randn_like(dyn)
-        fine = torch.cat([dyn, self.Bn[ii], self.D[ii], self.S.expand(len(idx), -1, -1, -1)], 1)
+        parts = [dyn, self.Bn[ii], self.D[ii], self.S.expand(len(idx), -1, -1, -1)]
+        if self.rot is not None:
+            parts.append(self.Wrot[ii])
+        fine = torch.cat(parts, 1)
         fine = F.pad(fine, (0, 1, 1, 1), mode="replicate")
         mask = None
         if cfg["coarse"] == "gru":
@@ -236,7 +261,7 @@ def predict(model: nn.Module, T: Tensors, rows: np.ndarray, bs: int = 64) -> np.
     out = []
     for s in range(0, len(rows), bs):
         fine, coarse, g, Bp = T.batch(rows[s:s + bs])
-        pred = Bp + model(fine, coarse, g, T.grid) * T.C
+        pred = Bp + T.to_phys(model(fine, coarse, g, T.grid))
         pred[:, 0] = pred[:, 0].clamp(0, 100)
         out.append(pred.permute(0, 2, 3, 1).reshape(len(pred), P, 4).float().cpu().numpy())
     return np.concatenate(out)
@@ -259,6 +284,8 @@ def train(T: Tensors, cfg: dict, tr_rows: np.ndarray, seed: int = 0, epochs: int
     rng = np.random.default_rng(seed)
     decay = cfg.get("ema", 0.995)
     step = 0
+    mse_ema = None
+    vmask = torch.tensor([0.0, 0.0, 1.0, 1.0], device=T.dev)          # especialista de viento: solo U y V
     for ep in range(epochs):
         model.train()
         t0 = time.time()
@@ -267,12 +294,29 @@ def train(T: Tensors, cfg: dict, tr_rows: np.ndarray, seed: int = 0, epochs: int
         for s in range(0, len(perm), bs):
             idx = perm[s:s + bs]
             fine, coarse, g, Bp = T.batch(idx, noise=cfg.get("noise", 0.0))
-            pred = Bp + model(fine, coarse, g, T.grid) * T.C
+            pred = Bp + T.to_phys(model(fine, coarse, g, T.grid))
             ii = torch.as_tensor(idx, device=T.dev)
             ew = cfg.get("eval_weight", 1.0)
             w = T.roww[ii] * (torch.where(T.hour[ii] % 3 == 0, ew, 1.0).float() if ew != 1.0 else 1.0)
             w = None if bool((w == 1).all()) else w
-            loss = metric_loss(pred, T.Y[ii], T.C, w)
+            if cfg.get("loss") == "global" or cfg.get("solo_viento"):
+                yy = T.Y[ii]
+                if w is None:
+                    mse_b = ((pred - yy) ** 2).mean(dim=(0, 2, 3))
+                else:
+                    mse_b = (w[:, None, None, None] * (pred - yy) ** 2).mean(dim=(2, 3)).sum(0) / w.sum()
+                with torch.no_grad():
+                    mse_ema = mse_b.detach() if mse_ema is None else 0.99 * mse_ema + 0.01 * mse_b.detach()
+                if cfg.get("loss") == "global":
+                    # gradiente del score global: ∂/∂MSE_k ∝ 1/(c_k·RMSE_k); factor 1/2 para igualar la escala anterior
+                    wk = 1.0 / (2 * T.C.view(-1) * torch.sqrt(mse_ema + 1e-8))
+                    terms = wk * mse_b
+                else:
+                    terms = torch.sqrt(mse_b + 1e-8) / T.C.view(-1)
+                vm = vmask if cfg.get("solo_viento") else torch.ones(4, device=T.dev)
+                loss = (terms * vm).sum() / vm.sum()
+            else:
+                loss = metric_loss(pred, T.Y[ii], T.C, w)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
