@@ -31,7 +31,9 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 
 | Submission subida (24–25 nov) | CV (nuestra validación) | Público Kaggle |
 |---|---|---|
-| **`ens_v2`**: lo anterior + U‑Net de Optuna v2 de Jorge (`unet_v2`) | **0.4943** | **0.49944** ← mejor actual |
+| `ens_liviano_enc`: el liviano con pesos encogidos al promedio (λ = 0.5) | **0.4962** | 0.49797 |
+| `ens_liviano`: solo 6 piezas (MOS, rango reducido, U‑Net v1, v2, brrr y CNN) | 0.4950 | 0.49902 |
+| **`ens_v2`**: lo anterior + U‑Net de Optuna v2 de Jorge (`unet_v2`) | 0.4943 | **0.49944** ← mejor público |
 | `ens_brrr6s`: `ens_brrr` con `unet_brrr` de 6 semillas | 0.4936 | 0.49711 |
 | `ens_brrr`: lo anterior + U‑Net entrenada sobre la base MOS + rango reducido (`unet_brrr`) | 0.4934 | 0.49593 |
 | `ens_rrr_opt`: lo anterior con la regresión de rango reducido optimizada con Optuna (`rrr_opt2`) | 0.4928 | 0.49509 |
@@ -54,7 +56,15 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 - 3 semillas más de `unet_brrr`: la red sola sube de 0.4649 a 0.4720, pero el ensamble solo +0.0002. No pasaba la regla; lo subimos para verlo y dio 0.49711.
 
 **Mañana del 25 nov:** la **Optuna v2 de Jorge** (42 ensayos; ganó ventana muy larga, ancho 96/64, dropout 0.39, lr 6.6e‑4, batch 16, 32 épocas) dio `unet_v2`: 0.4720 sola (0.5011 / 0.4538 / 0.4625). En el ensamble suma **+0.0008** (IC90 [+0.0002, +0.0013], DM p = 0.047; cortes +0.0017 / −0.0003 / +0.0009). No llega al +0.003 de la regla, pero es significativo y lo subimos: **público 0.49944**, nuestro mejor envío.
-- Siguiente paso propuesto: la misma cfg v2 sobre la base MOS + rango reducido (`unet_v2_brrr`), que junta las dos piezas que más sumaron.
+- Siguiente paso: la misma cfg v2 sobre la base MOS + rango reducido (`unet_v2_brrr`, Jorge, en curso).
+- **Ensamble liviano:** con solo 6 piezas rinde igual que el de 15 (CV 0.4950, público 0.49902). Encogiendo sus pesos al promedio sube a CV **0.4962** (+0.0012, IC90 [+0.0008, +0.0016]); en el público dio 0.49797, una diferencia que está dentro del ruido. Es el candidato para el aplicativo y para una de las 2 finales.
+
+**Investigación del techo (25 nov): ver [`docs/INVESTIGACION_MEJORAS.md`](INVESTIGACION_MEJORAS.md).**
+- 0.6 no es alcanzable solo con el GFS. El techo realista está en ~0.52–0.53; el objetivo para estas 2 semanas es una CV de 0.500–0.505.
+- Experimento oráculo: si conociéramos el WRF promediado a ~21 km, un modelo lineal llegaría a 0.675; con el GFS llega a 0.432. El cuello de botella es la deriva propia del WRF después de arrancar a las 00 UTC (variabilidad interna), no el detalle fino.
+- Hoja de ruta: `unet_v2_brrr`, una U‑Net más chica y regularizada, SWA, un mapa aprendible por píxel y un corte de estrés estacional. El resto del tiempo, al producto.
+
+**Respuestas de los organizadores (25 nov):** se pueden usar las horas futuras del GFS. La climatología y el DEM pueden ir con los pesos. **El producto debe usar los pesos de una de las 2 submissions finales** (indicar cuál en el README). El repo debe ser público antes del cierre o se pierde ese puntaje. Las estaciones del SENAMHI solo pueden usarse en el producto.
 - **Conclusión:** el modelo está en rendimientos decrecientes (últimas mejoras: +0.0019, +0.0006, +0.0002). Toca priorizar el producto (65 pts).
 - La tabla completa está en [`experiments/RESULTADOS.md`](../experiments/RESULTADOS.md).
 
@@ -143,6 +153,8 @@ Claves que explican el resultado:
 | Bagging por semanas de la U‑Net (`unet_bag`) | 0.4617 sola; −0.0008 en el ensamble |
 | Ajuste fino con los últimos 21 días | Diferencia despreciable |
 | U‑Net CNN sobre base MOS + rango reducido (`unet_brrr_cnn`) | 0.4603 sola; −0.0003 |
+| Pesos del ensamble por altura o por valle/ladera/cresta | −0.0010 y +0.0000 |
+| Encoger hacia la climatología por píxel‑hora | −0.0030 |
 
 ## 6. La métrica oficial
 
@@ -186,7 +198,7 @@ Nunca usen un split aleatorio: horas seguidas son casi idénticas y la validaci�
 
 ### 7.2 Calibración: ¿la CV predice Kaggle?
 
-Sí. Llevamos 10 subidas:
+Sí. Llevamos 12 subidas:
 
 | Envío | CV | Público | Público − CV |
 |---|---|---|---|
@@ -200,8 +212,10 @@ Sí. Llevamos 10 subidas:
 | + U‑Net sobre base MOS + rango reducido (`ens_brrr`) | 0.4934 | 0.49593 | +0.003 |
 | `unet_brrr` con 6 semillas (`ens_brrr6s`) | 0.4936 | 0.49711 | +0.004 |
 | + U‑Net de Optuna v2 (`ens_v2`) | 0.4943 | 0.49944 | +0.005 |
+| Ensamble liviano de 6 piezas (`ens_liviano`) | 0.4950 | 0.49902 | +0.004 |
+| Liviano con pesos encogidos (`ens_liviano_enc`) | 0.4962 | 0.49797 | +0.002 |
 
-- La CV **ordenó bien los 10 modelos**.
+- La CV ordenó bien todos los pares que difieren más de ~0.002. Con diferencias de ~0.001 (liviano contra completo, encogido contra liviano), el público ya no resuelve el orden: es ruido.
 - **El público es muy ruidoso.** Remuestreando nuestra validación, el score de un mismo modelo con 10 días al azar tiene una desviación estándar de **0.017**. En el privado (~23 días) es 0.009. Por eso el último envío subió +0.0048 en el público cuando la CV subió +0.0008.
 - Las mejoras con explicación física se transfieren bien: 00 UTC dio +0.0063 en CV y +0.0047 en el público.
 - El público siempre quedó a menos de 0.006 de la CV.
@@ -212,7 +226,7 @@ Sí. Llevamos 10 subidas:
 
 ### 7.3 Regla de decisión: ¿subo o no subo?
 
-**Primero, la condición de entrada:** solo se plantea subir un modelo si su métrica en la CV es **mejor que la del mejor modelo que ya tenemos** (hoy, **0.4943** del ensamble subido `ens_v2`; para subir algo nuevo hace falta **≥ 0.4973**; la cifra vigente está en `experiments/RESULTADOS.md`). Si no la supera, ni se propone: se registra y, como mucho, se prueba dentro del ensamble. Subir algo peor solo para "ver qué da" en el público gasta un envío del equipo y no nos dice nada útil.
+**Primero, la condición de entrada:** solo se plantea subir un modelo si su métrica en la CV es **mejor que la del mejor modelo que ya tenemos** (hoy, **0.4962** del ensamble subido `ens_liviano_enc`; para subir algo nuevo hace falta **≥ 0.4992**; la cifra vigente está en `experiments/RESULTADOS.md`). Si no la supera, ni se propone: se registra y, como mucho, se prueba dentro del ensamble. Subir algo peor solo para "ver qué da" en el público gasta un envío del equipo y no nos dice nada útil.
 
 Si la supera, se sube a Kaggle solo si cumple las tres condiciones:
 

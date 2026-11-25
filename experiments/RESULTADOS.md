@@ -10,9 +10,11 @@ Validación: 3 cortes de origen móvil (cada uno entrena solo con su pasado), so
 | 2 | 1–15 jun | 18 feb – 31 may |
 | 3 (confirmación, Optuna no lo ve) | 16–30 jun | 18 feb – 15 jun |
 
-**Mejor subido (25 nov):** `ens_v2`, con CV 0.4943 y público **0.49944** (1.º).
+**Mejor público (25 nov):** `ens_v2`, con CV 0.4943 y público **0.49944** (1.º).
 
-**Umbral para el próximo envío:** CV ≥ 0.4973.
+**Mejor CV subida:** `ens_liviano_enc` (6 piezas, pesos encogidos), con CV 0.4962 y público 0.49797.
+
+**Umbral para el próximo envío:** CV ≥ 0.4992.
 
 > La tabla de abajo es la del 24 nov (4:30 p. m.); el detalle posterior está en `docs/BITACORA_MODELADO.md`.
 
