@@ -18,8 +18,8 @@ import numpy as np
 from hackathon import registry
 from hackathon.data import ARTIFACTS, OFICIAL, P, fold_masks, load, oof_rows, shift_idx, test_rows
 
-KS = (8, 16, 32, 64)
-LAMS = (1.0, 10.0, 100.0)
+KS = (32, 64, 128)
+LAMS = (100.0, 300.0, 1000.0, 3000.0)
 N_PCS = 40
 
 d = load()

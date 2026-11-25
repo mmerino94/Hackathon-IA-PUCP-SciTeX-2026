@@ -20,6 +20,8 @@ def feature_names(ctx: Context) -> list[str]:
     n += [f"eof{i + 1}" for i in range(ctx.pcs.shape[1])] + [f"media_{x}" for x in v]
     if ctx.solar is not None:
         n += SOLAR_NAMES
+    if ctx.forcing is not None:
+        n += [f"arranque00_{x}" for x in v] + [f"salto_ciclo_{x}" for x in v]
     return n
 
 
@@ -46,6 +48,8 @@ def pair_features(ctx: Context, B: np.ndarray, r: np.ndarray, p: np.ndarray) -> 
     cols.append(np.concatenate([ctx.harm[r], ctx.gamma[r][:, None], ctx.pcs[r], ctx.dmeans[r]], 1))
     if ctx.solar is not None:
         cols.append(solar_pairs(ctx, r, p, I))
+    if ctx.forcing is not None:
+        cols.append(ctx.forcing["x00"][r, p]); cols.append(ctx.forcing["jcum"][r, p])
     return np.concatenate(cols, 1).astype(np.float32)
 
 

@@ -1,6 +1,6 @@
 # Bitácora de modelado · Equipo SciTeX · Hackathon IA PUCP 2026
 
-Documento de registro de todo lo hecho para la competencia de Kaggle: los datos, la metodología, cada camino probado con su métrica y las decisiones tomadas. Actualizado el **24 de noviembre de 2026, 7:30 p. m.** (Lima).
+Documento de registro de todo lo hecho para la competencia de Kaggle: los datos, la metodología, cada camino probado con su métrica y las decisiones tomadas. Actualizado el **24 de noviembre de 2026, 10:45 p. m.** (Lima).
 
 Documentos relacionados:
 - [`docs/CONTEXTO_EQUIPO.md`](CONTEXTO_EQUIPO.md): guía corta para el equipo, con la regla de decisión y el código de validación.
@@ -13,8 +13,8 @@ Documentos relacionados:
 | | |
 |---|---|
 | **Tarea** | Downscaling: convertir el pronóstico global GFS (17 × 13 celdas, ~27 km) en los mapas del modelo regional WRF (70 × 35 píxeles, 3 km), para RH, T, U y V, en la Cordillera Blanca (Áncash, Perú) |
-| **Mejor envío** | `ens_jorge_6s_cnn`: CV **0.4901**, público **0.48758** |
-| **Posición** (24 nov, 6:30 p. m.) | 2.º en el público. NoTeX tiene 0.49026, a 0.0027 de nosotros |
+| **Mejor envío** | `ens_rrr`: CV **0.4909**, público **0.49236** |
+| **Posición** (24 nov, 10:30 p. m.) | **1.º** en el público. NoTeX sigue en 0.49026 |
 | **Baseline de la organización** | 0.42782 |
 | **Mejor modelo individual** | U‑Net residual con ConvGRU ajustada con Optuna, 6 semillas: CV 0.4771 |
 | **Hallazgo clave** | El WRF se reinicia cada día a las 00 UTC desde el GFS. Tratar esa hora aparte dio +0.006 |
@@ -153,6 +153,7 @@ score = 1 − ¼ · ( RMSE_RH/25.360 + RMSE_T/2.0652 + RMSE_U/2.6776 + RMSE_V/2.
 | `ens_stack_todos` v3a | 0.4808 | 0.47859 | −0.002 |
 | `ens_stack_00utc` | 0.4871 | 0.48327 | −0.004 |
 | `ens_jorge_6s_cnn` | 0.4901 | 0.48758 | −0.002 |
+| `ens_rrr` | 0.4909 | 0.49236 | +0.001 |
 
 La CV ordenó bien los 5 envíos y el público siempre quedó dentro de ±0.006. Las mejoras con explicación física se transfieren mejor al público.
 
@@ -272,6 +273,9 @@ Configuración: TPE multivariado, MedianPruner y objetivo = promedio de los cort
 | U‑Net CNN Optuna, 6 semillas | 0.486 | 0.459 | 0.467 | 0.4702 | Diversidad; la mejor en el corte 3 | ✅ |
 | U‑Net 3.ª de Optuna (`opt31`) | 0.489 | 0.462 | 0.460 | 0.4701 | ~+0.0002 | ✅ (marginal) |
 | U‑Net 2.ª de Optuna (`opt45`) | 0.492 | 0.455 | 0.463 | 0.4696 | ~+0.0002 | ✅ (marginal) |
+| **Regresión de rango reducido** (`rrr`): 128 patrones espaciales de los residuos y una ridge por hora sobre la PCA del GFS | 0.476 | 0.438 | 0.433 | **0.4488** | **+0.0004** | ✅ |
+| U‑Net con pérdida alineada a la métrica global | 0.496 | 0.452 | 0.460 | 0.4688 | −0.0001 | ❌ |
+| Especialista de viento rotado al eje del valle (solo U y V) | — | — | — | U 1.70 / V 1.56 | −0.0003 | ❌ |
 | U‑Net con atención (transformer en el cuello de botella, 4.5 M parámetros), 3 semillas | 0.489 | 0.450 | 0.460 | 0.4656 | −0.0001 | ❌ |
 | U‑Net con más peso a las horas evaluadas (`eval_weight` = 2) | 0.493 | 0.454 | 0.461 | 0.4691 | −0.0001 | ❌ |
 | U‑Net alineada a la corrida (`run_align`) | 0.485 | 0.459 | 0.461 | 0.4682 | 0.0000 | ❌ |
@@ -302,7 +306,7 @@ Configuración: TPE multivariado, MedianPruner y objetivo = promedio de los cort
 | `ens_stack_00utc` | + `init00` y stacking aparte a las 00 UTC | 0.4871 | +0.0063 | 0.48327 |
 | — | Pesos generales ajustados sin las 00 UTC | 0.4878 | +0.0007 | — |
 | `ens_jorge_6s_cnn` | + 6 semillas de la ConvGRU + CNN de Jorge | **0.4901** | +0.0030 | **0.48758** |
-| Mejor interno | + `opt45`, `opt31` y CNN de 6 semillas | 0.4905 | +0.0004 | No se sube |
+| `ens_rrr` | + `opt45`, `opt31`, CNN de 6 semillas y regresión de rango reducido | **0.4909** | +0.0008 | **0.49236** |
 
 ### 5.4 Ideas descartadas (con su evidencia)
 
@@ -319,6 +323,7 @@ Configuración: TPE multivariado, MedianPruner y objetivo = promedio de los cort
 | Más semillas de las redes actuales | De 3 a 6: +0.0055 la red sola, pero −0.0001 a +0.0003 en el ensamble actual | El ensamble ya promedia muchas redes parecidas |
 | Más LightGBM o AutoGluon | El LightGBM de Optuna aportó +0.0001 | Los árboles sobre las mismas features se equivocan igual |
 | Pseudo‑etiquetas (la red entrena también con las horas de validación, usando como etiqueta el ensamble; peso 0.5, 3 semillas) | Mezcla 80/20 ensamble + red: −0.0008 en el corte 2 y +0.0013 en el corte 3. Mezcla 50/50: −0.0034 y +0.0018 | Resultado mixto: ayuda en el corte más parecido al test, pero no de forma consistente. No pasa la regla |
+| Forzamiento por fronteras cada 6 h (hipótesis de los expertos) | El GFS interpolado cada 6 h no mejora el viento; el estado de las 00 UTC y los saltos de ciclo solo ayudan a modelos sin memoria larga | La ConvGRU ya ve las 24 h previas del GFS |
 | Foundation models (Aurora, Prithvi, Chronos, TabPFN) | No probados | Esperan otras variables o resoluciones, o no aplican al problema |
 | Flips, rotaciones o día del año | No aplicables | Rompen la geografía o extrapolan fuera del train |
 

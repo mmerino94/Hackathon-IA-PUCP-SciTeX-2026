@@ -115,6 +115,7 @@ class Context:
     dmeans: np.ndarray                 # (n, 4) promedio del dominio de cada variable
     lags: dict = field(default_factory=dict)
     solar: dict | None = None          # geometría solar y del valle (opcional, ver add_solar)
+    forcing: dict | None = None        # estado del GFS al arranque del WRF y saltos de ciclo (opcional, ver add_forcing)
 
     def lag(self, h: int) -> np.ndarray:
         if h not in self.lags:
@@ -239,3 +240,35 @@ def solar_pairs(ctx: Context, r: np.ndarray, p: np.ndarray, I: np.ndarray) -> np
 
 SOLAR_NAMES = ["sol_ladera", "sol_ladera_3h", "sol_ladera_vs_plano", "sol_ladera_vs_plano_3h",
                "valle_viento_eje", "valle_viento_eje_x_anis", "valle_anisotropia"]
+
+
+def add_forcing(ctx: Context) -> Context:
+    """Agrega el GFS interpolado a las 00 UTC del mismo día (arranque del WRF) y la suma de los saltos de ciclo
+    del GFS (06, 12 y 18 UTC, menos la tendencia típica de esa hora) acumulados desde las 00 UTC."""
+    d = ctx.d
+    n, n_tr, t, hours = d.n, d.n_tr, d.times, d.hours
+    I = ctx.I.astype(np.float64)
+
+    def row_at(h: int) -> np.ndarray:
+        out = np.arange(n)
+        for lo, hi in [(0, n_tr), (n_tr, n)]:
+            ts = t[lo:hi]
+            pos = pd.Series(np.arange(lo, hi), index=ts)
+            look = pos.reindex(ts.normalize() + pd.Timedelta(hours=h)).to_numpy(dtype=np.float64, copy=True)
+            miss = np.isnan(look)
+            look[miss] = np.arange(lo, hi)[miss]
+            out[lo:hi] = look.astype(int)
+        return out
+
+    r = {h: row_at(h) for h in (0, 6, 12, 18)}
+    dX = I - I[shift_idx(t, -1, n_tr)]
+    J = np.zeros_like(I)
+    for h in (6, 12, 18):
+        m = hours == h
+        J[m] = dX[m] - dX[:n_tr][hours[:n_tr] == h].mean(0)
+    jcum = np.zeros_like(I)
+    for h in (6, 12, 18):
+        m = hours >= h
+        jcum[m] += J[r[h][m]]
+    ctx.forcing = {"x00": I[r[0]].astype(np.float32), "jcum": jcum.astype(np.float32)}
+    return ctx

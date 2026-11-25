@@ -40,7 +40,7 @@ def row_at(h: int) -> np.ndarray:
         ts = t[lo:hi]
         pos = pd.Series(np.arange(lo, hi), index=ts)
         tgt = ts.normalize() + pd.Timedelta(hours=h)
-        look = pos.reindex(tgt).values
+        look = pos.reindex(tgt).to_numpy(dtype=np.float64, copy=True)
         miss = np.isnan(look)
         look[miss] = np.arange(lo, hi)[miss]
         out[lo:hi] = look.astype(int)

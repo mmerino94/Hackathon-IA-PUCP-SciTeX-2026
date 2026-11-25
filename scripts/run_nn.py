@@ -27,6 +27,7 @@ ap.add_argument("--folds", type=int, nargs="+", default=[0, 1, 2, -1])
 ap.add_argument("--epochs", type=int, default=None)
 ap.add_argument("--no-save", action="store_true")
 ap.add_argument("--save-weights", action="store_true", help="guarda los pesos del ajuste final (para el producto)")
+ap.add_argument("--bag", action="store_true", help="cada semilla entrena con un remuestreo por semanas (bagging por bloques)")
 a = ap.parse_args()
 
 cfg = dict(BASE_CFG, **json.loads(a.cfg))
@@ -51,7 +52,14 @@ for k in a.folds:
     preds = []
     for s in a.seeds:
         t1 = time.time()
-        model = train(T, cfg, tr_rows, seed=s, verbose=(s == a.seeds[0]))
+        fit_rows = tr_rows
+        if a.bag:   # bootstrap de semanas completas: decorrelaciona más que cambiar solo la semilla
+            rng = np.random.default_rng(1000 + s)
+            wk = ((d.times[tr_rows] - d.times[tr_rows].min()).days // 7).values
+            ws = np.unique(wk)
+            pick = rng.choice(ws, len(ws), replace=True)
+            fit_rows = np.concatenate([tr_rows[wk == w_] for w_ in pick])
+        model = train(T, cfg, fit_rows, seed=s, verbose=(s == a.seeds[0]))
         preds.append(predict(model, T, rows))
         if k < 0 and a.save_weights:
             import torch
