@@ -59,6 +59,8 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 - Siguiente paso: la misma cfg v2 sobre la base MOS + rango reducido (`unet_v2_brrr`, Jorge, en curso).
 - **Ensamble liviano:** con solo 6 piezas rinde igual que el de 15 (CV 0.4950, público 0.49902). Encogiendo sus pesos al promedio sube a CV **0.4962** (+0.0012, IC90 [+0.0008, +0.0016]); en el público dio 0.49797, una diferencia que está dentro del ruido. Es el candidato para el aplicativo y para una de las 2 finales.
 
+**Producto (borrador para revisar): [`docs/SPEC_PRODUCTO.md`](SPEC_PRODUCTO.md).** Qasa, alertas de heladas con probabilidad calibrada para criadores de la puna, corregidas con el SENAMHI. Incendios y trekking quedan como fase 2.
+
 **Investigación del techo (25 nov): ver [`docs/INVESTIGACION_MEJORAS.md`](INVESTIGACION_MEJORAS.md).**
 - 0.6 no es alcanzable solo con el GFS. El techo realista está en ~0.52–0.53; el objetivo para estas 2 semanas es una CV de 0.500–0.505.
 - Experimento oráculo: si conociéramos el WRF promediado a ~21 km, un modelo lineal llegaría a 0.675; con el GFS llega a 0.432. El cuello de botella es la deriva propia del WRF después de arrancar a las 00 UTC (variabilidad interna), no el detalle fino.
