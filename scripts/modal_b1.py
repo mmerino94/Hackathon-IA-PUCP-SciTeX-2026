@@ -23,7 +23,7 @@ imagen = (
     .add_local_dir(os.path.join(RAIZ, "src"), f"{REM}/src", ignore=["**/__pycache__"])
     .add_local_file(os.path.join(RAIZ, "scripts", "run_b1.py"), f"{REM}/scripts/run_b1.py")
     .add_local_file(os.path.join(RAIZ, "motor", "static.npz"), f"{REM}/motor/static.npz")
-    .add_local_dir(os.path.join(RAIZ, "artifacts", "b1"), f"{REM}/artifacts/b1", ignore=["base_*", "*.json"])
+    .add_local_dir(os.path.join(RAIZ, "artifacts", "b1"), f"{REM}/artifacts/b1", ignore=["*.json"])
 )
 datos = modal.Volume.from_name("scitex-datos", create_if_missing=True)
 salidas = modal.Volume.from_name("scitex-salidas", create_if_missing=True)
@@ -46,6 +46,18 @@ TANDAS = {
     "4": {"b1_gfs_r3": {"gfs": True, "ruido": 3.0}, "b1_gfs_r4": {"gfs": True, "ruido": 4.0},
           "b1_gfs_r6": {"gfs": True, "ruido": 6.0}, "b1_gfs_r2_b7": {"gfs": True, "ruido": 2.0, "bloque": 7},
           "b1_gfs_r3_b7": {"gfs": True, "ruido": 3.0, "bloque": 7}},
+    # tanda 5: P1 ruido realista (errores reales de la etapa 1) y P3 relieve más rico
+    "5": {"b1_boot_r1": {"gfs": True, "ruido_tipo": "bootstrap", "ruido": 1.0},
+          "b1_boot_r15": {"gfs": True, "ruido_tipo": "bootstrap", "ruido": 1.5},
+          "b1_boot_r2": {"gfs": True, "ruido_tipo": "bootstrap", "ruido": 2.0},
+          "b1_rel_r2": {"gfs": True, "ruido": 2.0, "relieve": True},
+          "b1_boot_rel_r15": {"gfs": True, "ruido_tipo": "bootstrap", "ruido": 1.5, "relieve": True},
+          "b1_boot_r15_b7": {"gfs": True, "ruido_tipo": "bootstrap", "ruido": 1.5, "bloque": 7}},
+    # tanda 6: P2 refinador a 3 km (entrada = pronóstico completo de la base)
+    "6": {"b1_ref_r05": {"gfs": True, "refinador": True, "ruido_tipo": "bootstrap", "ruido": 0.5},
+          "b1_ref_r1": {"gfs": True, "refinador": True, "ruido_tipo": "bootstrap", "ruido": 1.0},
+          "b1_ref_r15": {"gfs": True, "refinador": True, "ruido_tipo": "bootstrap", "ruido": 1.5},
+          "b1_ref_r1_rel": {"gfs": True, "refinador": True, "ruido_tipo": "bootstrap", "ruido": 1.0, "relieve": True}},
 }
 
 
