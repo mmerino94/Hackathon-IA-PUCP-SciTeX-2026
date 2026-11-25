@@ -401,7 +401,7 @@ Configuración: TPE multivariado, MedianPruner y objetivo = promedio de los cort
 | U‑Net sobre base MOS + rango reducido | Terminado: +0.0006, subido como `ens_brrr` (público 0.49593) |
 | 3 semillas más de `unet_brrr` y su versión CNN | Terminado (25 nov, 1:38 a. m.): +0.0002 (subido: 0.49711) y −0.0003 |
 | Optuna v2 de la red | Terminado: `unet_v2`, +0.0008, subido como `ens_v2` (público 0.49944) |
-| `unet_v2` sobre la base MOS + rango reducido | Propuesto a Jorge |
+| `unet_v2` sobre la base MOS + rango reducido (`unet_v2_brrr`) | Terminado (25 nov): sola CV 0.4646; en el liviano encogido +0.0001 (IC90 [−0.0003, 0.0005]); reemplazando a `unet_brrr_6s` −0.0004. No entra |
 | Reentrenar los modelos finales con `--save-weights` | Pendiente, antes del congelamiento del 3–4 dic |
 | `train/submission_notebook.ipynb` reproducible en Kaggle | Pendiente |
 | Producto (65 pts), README, `REPORTE_PRODUCTO.md` y video ≤ 3 min | Pendiente; es lo más urgente |
