@@ -1,6 +1,6 @@
 # Bitácora de modelado · Equipo SciTeX · Hackathon IA PUCP 2026
 
-Documento de registro de todo lo hecho para la competencia de Kaggle: los datos, la metodología, cada camino probado con su métrica y las decisiones tomadas. Actualizado el **24 de noviembre de 2026, 10:45 p. m.** (Lima).
+Documento de registro de todo lo hecho para la competencia de Kaggle: los datos, la metodología, cada camino probado con su métrica y las decisiones tomadas. Actualizado el **24 de noviembre de 2026, 11:20 p. m.** (Lima).
 
 Documentos relacionados:
 - [`docs/CONTEXTO_EQUIPO.md`](CONTEXTO_EQUIPO.md): guía corta para el equipo, con la regla de decisión y el código de validación.
@@ -13,8 +13,8 @@ Documentos relacionados:
 | | |
 |---|---|
 | **Tarea** | Downscaling: convertir el pronóstico global GFS (17 × 13 celdas, ~27 km) en los mapas del modelo regional WRF (70 × 35 píxeles, 3 km), para RH, T, U y V, en la Cordillera Blanca (Áncash, Perú) |
-| **Mejor envío** | `ens_rrr`: CV **0.4909**, público **0.49236** |
-| **Posición** (24 nov, 10:30 p. m.) | **1.º** en el público. NoTeX sigue en 0.49026 |
+| **Mejor envío** | `ens_rrr_opt`: CV **0.4928**, público **0.49509** |
+| **Posición** (24 nov, 11:20 p. m.) | **1.º** en el público. NoTeX sigue en 0.49026 |
 | **Baseline de la organización** | 0.42782 |
 | **Mejor modelo individual** | U‑Net residual con ConvGRU ajustada con Optuna, 6 semillas: CV 0.4771 |
 | **Hallazgo clave** | El WRF se reinicia cada día a las 00 UTC desde el GFS. Tratar esa hora aparte dio +0.006 |
@@ -154,6 +154,7 @@ score = 1 − ¼ · ( RMSE_RH/25.360 + RMSE_T/2.0652 + RMSE_U/2.6776 + RMSE_V/2.
 | `ens_stack_00utc` | 0.4871 | 0.48327 | −0.004 |
 | `ens_jorge_6s_cnn` | 0.4901 | 0.48758 | −0.002 |
 | `ens_rrr` | 0.4909 | 0.49236 | +0.001 |
+| `ens_rrr_opt` | 0.4928 | 0.49509 | +0.002 |
 
 La CV ordenó bien los 5 envíos y el público siempre quedó dentro de ±0.006. Las mejoras con explicación física se transfieren mejor al público.
 
@@ -273,7 +274,10 @@ Configuración: TPE multivariado, MedianPruner y objetivo = promedio de los cort
 | U‑Net CNN Optuna, 6 semillas | 0.486 | 0.459 | 0.467 | 0.4702 | Diversidad; la mejor en el corte 3 | ✅ |
 | U‑Net 3.ª de Optuna (`opt31`) | 0.489 | 0.462 | 0.460 | 0.4701 | ~+0.0002 | ✅ (marginal) |
 | U‑Net 2.ª de Optuna (`opt45`) | 0.492 | 0.455 | 0.463 | 0.4696 | ~+0.0002 | ✅ (marginal) |
-| **Regresión de rango reducido** (`rrr`): 128 patrones espaciales de los residuos y una ridge por hora sobre la PCA del GFS | 0.476 | 0.438 | 0.433 | **0.4488** | **+0.0004** | ✅ |
+| **Regresión de rango reducido optimizada** (`rrr_opt2`): 228 patrones, λ = 451, 126 componentes del GFS + γ y medias del dominio | 0.482 | 0.446 | 0.443 | **0.4564** | **+0.0019** | ✅ |
+| Regresión de rango reducido inicial (`rrr`): 128 patrones y una ridge por hora sobre la PCA del GFS | 0.476 | 0.438 | 0.433 | 0.4488 | +0.0004 | Reemplazada |
+| Rango reducido no lineal (Random Fourier Features) | 0.482 | 0.445 | 0.443 | 0.4567 | +0.0000 | ❌ |
+| LightGBM con features de forzamiento | 0.478 | 0.429 | 0.430 | 0.4450 | −0.0001 | ❌ |
 | U‑Net con pérdida alineada a la métrica global | 0.496 | 0.452 | 0.460 | 0.4688 | −0.0001 | ❌ |
 | Especialista de viento rotado al eje del valle (solo U y V) | — | — | — | U 1.70 / V 1.56 | −0.0003 | ❌ |
 | U‑Net con atención (transformer en el cuello de botella, 4.5 M parámetros), 3 semillas | 0.489 | 0.450 | 0.460 | 0.4656 | −0.0001 | ❌ |
@@ -306,7 +310,8 @@ Configuración: TPE multivariado, MedianPruner y objetivo = promedio de los cort
 | `ens_stack_00utc` | + `init00` y stacking aparte a las 00 UTC | 0.4871 | +0.0063 | 0.48327 |
 | — | Pesos generales ajustados sin las 00 UTC | 0.4878 | +0.0007 | — |
 | `ens_jorge_6s_cnn` | + 6 semillas de la ConvGRU + CNN de Jorge | **0.4901** | +0.0030 | **0.48758** |
-| `ens_rrr` | + `opt45`, `opt31`, CNN de 6 semillas y regresión de rango reducido | **0.4909** | +0.0008 | **0.49236** |
+| `ens_rrr` | + `opt45`, `opt31`, CNN de 6 semillas y regresión de rango reducido | 0.4909 | +0.0008 | 0.49236 |
+| `ens_rrr_opt` | Rango reducido optimizado con Optuna (3 rondas) | **0.4928** | +0.0019 | **0.49509** |
 
 ### 5.4 Ideas descartadas (con su evidencia)
 

@@ -27,11 +27,12 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 
 ## 2. Dónde estamos
 
-**Leaderboard público: 1.º lugar (equipo SciTeX, 0.49236).** Le siguen NoTeX (0.49026) y Los ByteChofas (0.47377). El baseline de los organizadores está en 0.42782.
+**Leaderboard público: 1.º lugar (equipo SciTeX, 0.49509).** Le siguen NoTeX (0.49026) y Los ByteChofas (0.47377). El baseline de los organizadores está en 0.42782.
 
 | Submission subida (24 nov) | CV (nuestra validación) | Público Kaggle |
 |---|---|---|
-| **`ens_rrr`**: lo anterior + regresión de rango reducido + 2.ª y 3.ª red de Optuna + CNN con 6 semillas | **0.4909** | **0.49236** ← mejor actual |
+| **`ens_rrr_opt`**: lo anterior con la regresión de rango reducido optimizada con Optuna (`rrr_opt2`) | **0.4928** | **0.49509** ← mejor actual |
+| `ens_rrr`: + regresión de rango reducido + 2.ª y 3.ª red de Optuna + CNN con 6 semillas | 0.4909 | 0.49236 |
 | `ens_jorge_6s_cnn`: ensamble de las 00 UTC + U‑Net de Optuna con 6 semillas + U‑Net CNN de Jorge | 0.4901 | 0.48758 |
 | `ens_stack_00utc`: v3a + modelo de arranque a las 00 UTC (`init00`) | 0.4871 | 0.48327 |
 | `ens_stack_todos` v3a: U‑Net de Optuna (3 semillas) + LightGBM + redes previas | 0.4808 | 0.47859 |
@@ -44,7 +45,7 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 3. **Más semillas y la red CNN de Jorge** (RTX 2080): +0.003.
 
 **Noche del 24 nov:** probamos las ideas de dos expertos externos.
-- La **regresión de rango reducido** sumó; el resto no (ver la tabla "Lo que probamos y NO sumó").
+- La **regresión de rango reducido** sumó, y más todavía optimizada con Optuna. El resto no (ver la tabla "Lo que probamos y NO sumó").
 - Siguen corriendo:
   - en Kaggle, el bagging por semanas y el ajuste fino;
   - en la Mac, LightGBM con features de forzamiento;
@@ -86,8 +87,9 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 
 | Modelo | CV total | Comentario |
 |---|---|---|
-| Ensamble con 00 UTC aparte + redes de 6 semillas + rango reducido (subido) | **0.4909** | Mejor actual |
-| Regresión de rango reducido sobre los residuos (`rrr`, K = 128, λ = 300) | 0.4488 | Familia nueva y lineal: patrones espaciales de corrección del WRF sobre el MOS. Sola supera a LightGBM; **+0.0004** en el ensamble |
+| Ensamble con 00 UTC aparte + redes de 6 semillas + rango reducido optimizado (subido) | **0.4928** | Mejor actual |
+| **Regresión de rango reducido optimizada** (`rrr_opt2`: 228 patrones, λ = 451, 126 componentes del GFS en t−3, t y t+3, más γ y las medias del dominio) | **0.4564** | Familia lineal: patrones espaciales de cómo el WRF corrige al MOS. Sola supera a LightGBM; **+0.0019** en el ensamble, consistente en los 3 cortes. `scripts/optuna_rrr.py` |
+| Regresión de rango reducido sin optimizar (`rrr`, K = 128, λ = 300) | 0.4488 | +0.0004 en el ensamble; reemplazada por la optimizada |
 | Ensamble con 00 UTC aparte (`ens_stack_00utc`) | 0.4871 | +0.006 sobre v3a |
 | Ensamble v3a (stacking por variable) | 0.4808 | +0.009 sobre el mejor individual de ese momento |
 | **U‑Net de Optuna, 6 semillas** (`unet_optuna_6s`) | **0.4771** | El mejor individual (0–2 en Kaggle, 3–5 de Jorge) |
@@ -127,6 +129,8 @@ Claves que explican el resultado:
 | U‑Net con atención (transformer en el cuello de botella) | 0.4656 sola; −0.0001 |
 | Análogos (K vecinos del GFS por hora del día) | 0.4461 sola; +0.0001 |
 | Pseudo‑etiquetas del test | Mixto: ayuda en el corte 3 (+0.0013 a +0.0018) y empeora el corte 2. No pasa la regla |
+| LightGBM con features de forzamiento (GFS a las 00 UTC del día y saltos de ciclo) | 0.4450 solo; −0.0001 en el ensamble |
+| Rango reducido no lineal (Random Fourier Features) | Igual que la lineal (+0.0000); nos quedamos con la lineal, más simple |
 
 ## 6. La métrica oficial
 
@@ -170,7 +174,7 @@ Nunca usen un split aleatorio: horas seguidas son casi idénticas y la validaci�
 
 ### 7.2 Calibración: ¿la CV predice Kaggle?
 
-Sí. Llevamos 6 subidas:
+Sí. Llevamos 7 subidas:
 
 | Envío | CV | Público | Público − CV |
 |---|---|---|---|
@@ -180,8 +184,9 @@ Sí. Llevamos 6 subidas:
 | Ensamble con 00 UTC | 0.4871 | 0.48327 | −0.004 |
 | Ensamble con 6 semillas y CNN | 0.4901 | 0.48758 | −0.002 |
 | Ensamble con rango reducido (`ens_rrr`) | 0.4909 | 0.49236 | +0.001 |
+| Ensamble con rango reducido optimizado (`ens_rrr_opt`) | 0.4928 | 0.49509 | +0.002 |
 
-- La CV **ordenó bien los 6 modelos**.
+- La CV **ordenó bien los 7 modelos**.
 - **El público es muy ruidoso.** Remuestreando nuestra validación, el score de un mismo modelo con 10 días al azar tiene una desviación estándar de **0.017**. En el privado (~23 días) es 0.009. Por eso el último envío subió +0.0048 en el público cuando la CV subió +0.0008.
 - Las mejoras con explicación física se transfieren bien: 00 UTC dio +0.0063 en CV y +0.0047 en el público.
 - El público siempre quedó a menos de 0.006 de la CV.
@@ -192,7 +197,7 @@ Sí. Llevamos 6 subidas:
 
 ### 7.3 Regla de decisión: ¿subo o no subo?
 
-**Primero, la condición de entrada:** solo se plantea subir un modelo si su métrica en la CV es **mejor que la del mejor modelo que ya tenemos** (hoy, **0.4909** del ensamble subido `ens_rrr`; para subir algo nuevo hace falta **≥ 0.4939**; la cifra vigente está en `experiments/RESULTADOS.md`). Si no la supera, ni se propone: se registra y, como mucho, se prueba dentro del ensamble. Subir algo peor solo para "ver qué da" en el público gasta un envío del equipo y no nos dice nada útil.
+**Primero, la condición de entrada:** solo se plantea subir un modelo si su métrica en la CV es **mejor que la del mejor modelo que ya tenemos** (hoy, **0.4928** del ensamble subido `ens_rrr_opt`; para subir algo nuevo hace falta **≥ 0.4958**; la cifra vigente está en `experiments/RESULTADOS.md`). Si no la supera, ni se propone: se registra y, como mucho, se prueba dentro del ensamble. Subir algo peor solo para "ver qué da" en el público gasta un envío del equipo y no nos dice nada útil.
 
 Si la supera, se sube a Kaggle solo si cumple las tres condiciones:
 

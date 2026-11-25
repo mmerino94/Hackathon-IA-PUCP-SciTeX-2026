@@ -2,28 +2,28 @@
  "tabla": [
   {
    "modelo": "ens_stack_00utc",
-   "corte1": 0.5126,
-   "corte2": 0.4841,
-   "corte3": 0.4763,
-   "cv_total": 0.4909,
-   "ic90": "[0.476, 0.505]",
-   "RMSE_RH": 8.7903,
-   "RMSE_T": 0.8444,
-   "RMSE_U": 1.5741,
-   "RMSE_V": 1.4469,
+   "corte1": 0.5146,
+   "corte2": 0.4858,
+   "corte3": 0.4784,
+   "cv_total": 0.4928,
+   "ic90": "[0.478, 0.507]",
+   "RMSE_RH": 8.7627,
+   "RMSE_T": 0.8398,
+   "RMSE_U": 1.5681,
+   "RMSE_V": 1.4426,
    "nota": "ensamble general + ensamble aparte a las 00 UTC con modelos de arranque"
   },
   {
    "modelo": "ens_stack_todos",
-   "corte1": 0.5085,
-   "corte2": 0.4746,
-   "corte3": 0.4732,
-   "cv_total": 0.4852,
-   "ic90": "[0.470, 0.499]",
-   "RMSE_RH": 8.8533,
-   "RMSE_T": 0.8719,
-   "RMSE_U": 1.5829,
-   "RMSE_V": 1.4548,
+   "corte1": 0.51,
+   "corte2": 0.4765,
+   "corte3": 0.4751,
+   "cv_total": 0.487,
+   "ic90": "[0.472, 0.501]",
+   "RMSE_RH": 8.8242,
+   "RMSE_T": 0.867,
+   "RMSE_U": 1.5788,
+   "RMSE_V": 1.4502,
    "nota": "pesos por variable ajustados en 2 cortes, evaluado en el tercero"
   },
   {
@@ -105,16 +105,16 @@
    "nota": NaN
   },
   {
-   "modelo": "rrr",
-   "corte1": 0.4762,
-   "corte2": 0.4375,
-   "corte3": 0.4333,
-   "cv_total": 0.4488,
-   "ic90": "[0.433, 0.464]",
-   "RMSE_RH": 9.726,
-   "RMSE_T": 0.9303,
-   "RMSE_U": 1.7,
-   "RMSE_V": 1.5364,
+   "modelo": "rrr_opt2",
+   "corte1": 0.4819,
+   "corte2": 0.4455,
+   "corte3": 0.4425,
+   "cv_total": 0.4564,
+   "ic90": "[0.441, 0.471]",
+   "RMSE_RH": 9.595,
+   "RMSE_T": 0.9115,
+   "RMSE_U": 1.6754,
+   "RMSE_V": 1.5218,
    "nota": NaN
   },
   {
@@ -251,24 +251,24 @@
  "comparacion_vs_mejor_individual": {
   "referencia": "unet_optuna_6s",
   "ens_stack_00utc": {
-   "dif_vs_mejor_individual": 0.0137,
+   "dif_vs_mejor_individual": 0.0156,
    "ic90_dif": [
-    0.0106,
-    0.017
+    0.0125,
+    0.0189
    ],
    "p_supera": 1.0,
-   "DM": -6.01,
+   "DM": -6.95,
    "p_DM": 0.0
   },
   "ens_stack_todos": {
-   "dif_vs_mejor_individual": 0.008,
+   "dif_vs_mejor_individual": 0.0098,
    "ic90_dif": [
-    0.0055,
-    0.0106
+    0.0071,
+    0.0125
    ],
    "p_supera": 1.0,
-   "DM": -4.45,
-   "p_DM": 0.0001
+   "DM": -5.37,
+   "p_DM": 0.0
   },
   "ens_stack_robusto": {
    "dif_vs_mejor_individual": 0.0061,
@@ -320,14 +320,14 @@
    "DM": 5.29,
    "p_DM": 0.0
   },
-  "rrr": {
-   "dif_vs_mejor_individual": -0.0284,
+  "rrr_opt2": {
+   "dif_vs_mejor_individual": -0.0207,
    "ic90_dif": [
-    -0.0343,
-    -0.0221
+    -0.0262,
+    -0.0151
    ],
    "p_supera": 0.0,
-   "DM": 6.56,
+   "DM": 5.51,
    "p_DM": 0.0
   },
   "gbm_optuna": {
@@ -434,34 +434,34 @@
  "pesos_ensamble": {
   "ens_stack_todos": {
    "unet_optuna_6s": [
-    0.346,
-    0.136,
-    0.162,
-    0.205
+    0.331,
+    0.129,
+    0.154,
+    0.179
    ],
    "unet_opt30_cnn_6s": [
-    0.111,
-    0.107,
-    0.152,
-    0.172
+    0.099,
+    0.098,
+    0.14,
+    0.161
    ],
    "unet_opt31": [
-    0.119,
-    0.155,
-    0.225,
-    0.137
+    0.11,
+    0.148,
+    0.212,
+    0.124
    ],
    "unet_opt45": [
-    0.156,
-    0.11,
+    0.16,
+    0.102,
     0.103,
-    0.065
+    0.081
    ],
-   "rrr": [
-    0.185,
-    0.262,
-    0.156,
-    0.211
+   "rrr_opt2": [
+    0.221,
+    0.336,
+    0.239,
+    0.295
    ],
    "gbm_optuna": [
     0.0,
@@ -471,20 +471,20 @@
    ],
    "gbm_resid_sin_eof": [
     0.0,
-    0.09,
-    0.098,
-    0.07
+    0.069,
+    0.069,
+    0.043
    ],
    "gbm_resid": [
     0.0,
     0.0,
-    0.01,
+    0.0,
     0.0
    ],
    "gbm_resid_adv": [
     0.0,
     0.0,
-    0.011,
+    0.0,
     0.0
    ],
    "gbm_resid_cercania": [
@@ -495,21 +495,21 @@
    ],
    "unet_gru_s0": [
     0.007,
-    0.036,
-    0.037,
-    0.054
+    0.022,
+    0.035,
+    0.052
    ],
    "unet_cnn_s0": [
-    0.076,
-    0.105,
-    0.045,
-    0.061
+    0.072,
+    0.097,
+    0.048,
+    0.066
    ],
    "mos_full": [
     0.0,
     0.0,
     0.0,
-    0.025
+    0.0
    ]
   },
   "ens_promedio_diverso": {
@@ -579,34 +579,34 @@
   "ens_stack_00utc": {
    "resto": {
     "unet_optuna_6s": [
-     0.311,
-     0.126,
-     0.154,
-     0.178
+     0.296,
+     0.131,
+     0.143,
+     0.164
     ],
     "unet_opt30_cnn_6s": [
-     0.145,
-     0.169,
-     0.186,
-     0.209
+     0.132,
+     0.239,
+     0.167,
+     0.198
     ],
     "unet_opt31": [
-     0.101,
-     0.131,
-     0.198,
-     0.12
+     0.096,
+     0.139,
+     0.188,
+     0.1
     ],
     "unet_opt45": [
      0.171,
-     0.134,
-     0.114,
-     0.063
+     0.148,
+     0.118,
+     0.073
     ],
-    "rrr": [
-     0.106,
-     0.126,
-     0.178,
-     0.157
+    "rrr_opt2": [
+     0.224,
+     0.247,
+     0.297,
+     0.267
     ],
     "gbm_optuna": [
      0.0,
@@ -616,8 +616,8 @@
     ],
     "gbm_resid_sin_eof": [
      0.0,
-     0.066,
-     0.059,
+     0.0,
+     0.021,
      0.0
     ],
     "gbm_resid": [
@@ -640,32 +640,32 @@
     ],
     "unet_gru_s0": [
      0.0,
-     0.056,
-     0.036,
-     0.052
-    ],
-    "unet_cnn_s0": [
-     0.061,
-     0.073,
-     0.031,
+     0.0,
+     0.032,
      0.047
     ],
+    "unet_cnn_s0": [
+     0.056,
+     0.041,
+     0.034,
+     0.046
+    ],
     "mos_full": [
-     0.105,
-     0.118,
-     0.044,
-     0.174
+     0.025,
+     0.056,
+     0.0,
+     0.105
     ]
    },
    "00utc": {
     "unet_optuna_6s": [
-     0.058,
+     0.042,
      0.0,
      0.0,
      0.0
     ],
     "unet_opt30_cnn_6s": [
-     0.041,
+     0.031,
      0.0,
      0.001,
      0.0
@@ -677,15 +677,15 @@
      0.0
     ],
     "unet_opt45": [
-     0.114,
+     0.109,
      0.0,
      0.0,
      0.0
     ],
-    "rrr": [
-     0.002,
+    "rrr_opt2": [
+     0.03,
      0.0,
-     0.0,
+     0.001,
      0.0
     ],
     "gbm_optuna": [
@@ -719,14 +719,14 @@
      0.0
     ],
     "unet_gru_s0": [
-     0.011,
+     0.015,
      0.003,
      0.0,
      0.018
     ],
     "unet_cnn_s0": [
-     0.141,
-     0.011,
+     0.139,
+     0.012,
      0.0,
      0.0
     ],
@@ -737,15 +737,15 @@
      0.003
     ],
     "gfs_interp": [
-     0.081,
+     0.089,
      0.007,
      0.067,
      0.056
     ],
     "init00": [
-     0.552,
+     0.544,
      0.979,
-     0.891,
+     0.89,
      0.906
     ]
    }
@@ -760,7 +760,7 @@
   "unet_opt30_cnn_6s": "submissions/unet_opt30_cnn_6s.csv",
   "unet_opt31": "submissions/unet_opt31.csv",
   "unet_opt45": "submissions/unet_opt45.csv",
-  "rrr": "submissions/rrr.csv",
+  "rrr_opt2": "submissions/rrr_opt2.csv",
   "gbm_optuna": "submissions/gbm_optuna.csv",
   "gbm_resid_sin_eof": "submissions/gbm_resid_sin_eof.csv",
   "gbm_resid": "submissions/gbm_resid.csv",
