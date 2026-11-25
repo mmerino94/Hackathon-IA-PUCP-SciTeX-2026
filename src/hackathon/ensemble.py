@@ -6,24 +6,26 @@ La evaluación honesta del ensamble ajusta los pesos con dos cortes y evalúa en
 from __future__ import annotations
 
 import numpy as np
-from scipy.optimize import minimize
+from scipy.optimize import nnls
 
 
 def convex_weights(preds: list[np.ndarray], y: np.ndarray, var: int) -> np.ndarray:
-    """Pesos convexos que minimizan el MSE de una variable. preds: lista de (rows, P, 4)."""
-    A = np.stack([p[..., var].ravel().astype(np.float64) for p in preds], 1)
-    b = y[..., var].ravel().astype(np.float64)
-    # Con Σw = 1, restar una constante a todo no cambia la solución; centrar y escalar evita que
-    # el optimizador se estanque con T en Kelvin (~283).
-    c, s = b.mean(), b.std() + 1e-9
-    A, b = (A - c) / s, (b - c) / s
-    G, h = A.T @ A / len(b), A.T @ b / len(b)
+    """Pesos convexos que minimizan el MSE de una variable. preds: lista de (rows, P, 4).
+
+    Con Σw = 1, el error del ensamble es Σ w_i e_i (e_i = error del modelo i), así que el MSE es w'Gw con
+    G = E'E/n. Se resuelve exacto como NNLS: ‖Rw‖² con R'R = G, más la fila ρ·1'w = ρ para Σw = 1.
+    (Antes se usaba SLSQP, que a veces no se movía del punto de partida 1/m: el 25 nov dejó los pesos de T
+    en 1/3 cuando el óptimo era 0.10 / 0.45 / 0.45.)
+    """
+    E = np.stack([(p[..., var].astype(np.float64) - y[..., var].astype(np.float64)).ravel() for p in preds], 1)
+    G = E.T @ E / len(E)
     m = len(preds)
-    fun = lambda w: w @ G @ w - 2 * w @ h
-    jac = lambda w: 2 * G @ w - 2 * h
-    res = minimize(fun, np.full(m, 1 / m), jac=jac, method="SLSQP", bounds=[(0, 1)] * m,
-                   constraints=[{"type": "eq", "fun": lambda w: w.sum() - 1, "jac": lambda w: np.ones(m)}])
-    w = np.clip(res.x, 0, None)
+    G = G / (np.trace(G) / m + 1e-12)
+    ev, V = np.linalg.eigh(G)
+    R = (V * np.sqrt(np.clip(ev, 0, None))).T
+    rho = 1e3
+    w, _ = nnls(np.vstack([R, rho * np.ones((1, m))]), np.r_[np.zeros(m), rho], maxiter=50 * m)
+    w = np.clip(w, 0, None)
     return w / w.sum()
 
 
