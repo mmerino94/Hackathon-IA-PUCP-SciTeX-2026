@@ -34,6 +34,34 @@ Xf = d.X.reshape(d.n, -1).astype(np.float64)
 sc = np.tile(OFICIAL, P)
 extra_all = np.column_stack([ctx.gamma * 1000, ctx.dmeans]).astype(np.float64)
 lagged = {k: np.concatenate([Xf[shift_idx(d.times, h, d.n_tr)] for h in v], 1) for k, v in LAGSETS.items()}
+# Estado del GFS a las 00 UTC del mismo día (arranque del WRF) y saltos de ciclo acumulados (06, 12, 18 UTC)
+import pandas as pd
+
+
+def _row_at(h):
+    out = np.arange(d.n)
+    for lo, hi in [(0, d.n_tr), (d.n_tr, d.n)]:
+        ts = d.times[lo:hi]
+        pos = pd.Series(np.arange(lo, hi), index=ts)
+        look = pos.reindex(ts.normalize() + pd.Timedelta(hours=h)).to_numpy(dtype=np.float64, copy=True)
+        miss = np.isnan(look); look[miss] = np.arange(lo, hi)[miss]
+        out[lo:hi] = look.astype(int)
+    return out
+
+
+_r = {h: _row_at(h) for h in (0, 6, 12, 18)}
+_dX = Xf - Xf[shift_idx(d.times, -1, d.n_tr)]
+_J = np.zeros_like(Xf)
+for _h in (6, 12, 18):
+    _m = hours == _h
+    _J[_m] = _dX[_m] - _dX[: d.n_tr][hours[: d.n_tr] == _h].mean(0)
+_jc = np.zeros_like(Xf)
+for _h in (6, 12, 18):
+    _m = hours >= _h
+    _jc[_m] += _J[_r[_h][_m]]
+lagged["c00"] = np.concatenate([lagged["c"], Xf[_r[0]]], 1)
+lagged["c00j"] = np.concatenate([lagged["c"], Xf[_r[0]], _jc], 1)
+LAGSETS["c00"], LAGSETS["c00j"] = None, None
 
 cache = {}
 
@@ -117,7 +145,7 @@ def suggest(t: optuna.Trial) -> dict:
             "npc": t.suggest_int("npc", 60, PCMAX, log=True), "lags": t.suggest_categorical("lags", list(LAGSETS)),
             "modo": t.suggest_categorical("modo", ["conjunto", "por_variable"]), "hw": t.suggest_categorical("hw", [0, 1]),
             "extra": t.suggest_categorical("extra", [False, True]),
-            "rff_D": t.suggest_categorical("rff_D", [0, 256, 1024, 2048]), "rff_ls": t.suggest_float("rff_ls", 0.3, 5, log=True),
+            "rff_D": t.suggest_categorical("rff_D", [0]), "rff_ls": t.suggest_float("rff_ls", 0.3, 5, log=True),
             "rff_w": t.suggest_float("rff_w", 1, 100, log=True)}
 
 
@@ -129,10 +157,13 @@ def objective(t: optuna.Trial) -> float:
 
 
 study = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=0, multivariate=True, n_startup_trials=15))
-study.enqueue_trial({"K": 228, "lam": 451.0, "npc": 126, "lags": "c", "modo": "conjunto", "hw": 0, "extra": True,
-                     "rff_D": 0, "rff_ls": 1.0, "rff_w": 10.0})   # mejor lineal (ronda 2)
-study.enqueue_trial({"K": 228, "lam": 451.0, "npc": 126, "lags": "c", "modo": "conjunto", "hw": 0, "extra": True,
-                     "rff_D": 1024, "rff_ls": 1.0, "rff_w": 10.0})
+_fixed = os.environ.get("RRR_FIXED")
+if _fixed:   # variante fija: solo evalúa esta configuración (para diversidad en el ensamble)
+    study.enqueue_trial(dict({"K": 228, "lam": 451.0, "npc": 126, "lags": "c", "modo": "conjunto", "hw": 0, "extra": True,
+                              "rff_D": 0, "rff_ls": 1.0, "rff_w": 10.0}, **json.loads(_fixed)))
+for _lg in (() if _fixed else ("c", "c00", "c00j")):   # mejor lineal (ronda 2) con y sin el estado de las 00 UTC y los saltos de ciclo
+    study.enqueue_trial({"K": 228, "lam": 451.0, "npc": 126, "lags": _lg, "modo": "conjunto", "hw": 0, "extra": True,
+                         "rff_D": 0, "rff_ls": 1.0, "rff_w": 10.0})
 optuna.logging.set_verbosity(optuna.logging.WARNING)
 study.optimize(objective, n_trials=a.trials, callbacks=[lambda s, t: print(
     f"ensayo {t.number}: {t.value:.4f} {t.params}", flush=True) if t.number % 10 == 0 or t.value == s.best_value else None])
