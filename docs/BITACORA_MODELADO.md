@@ -405,7 +405,9 @@ Configuración: TPE multivariado, MedianPruner y objetivo = promedio de los cort
 | Búsqueda exhaustiva de ensambles (25 nov) | Terminado: 62,832 combinaciones de 3–7 modelos del pool más ~40 procedimientos (Caruana, top‑k, mejor subconjunto por variable y hora, stacking con λ). Ninguno supera al liviano encogido (0.4963) por más de +0.0001. Con selección anidada (elegir con los cortes 1–2 y medir en el 3), los mejores bajan ~0.001 en el corte 3. El ensamble actual está en una meseta: más métrica solo puede venir de modelos nuevos |
 | U‑Net chica y mapa por píxel (kernel `hackathon-pucp-regul`, 25 nov) | Terminado: `unet_small32` 0.4649, `unet_pix` 0.4713, `unet_small48` 0.4678 solas; en el liviano encogido −0.0002, 0.0000 y −0.0004 (las tres juntas −0.0006). No entran |
 | B1 sencillo: gran escala 5×5 del ensamble → detalle fino con ridge entrenado con el WRF real (25 nov) | Terminado: +0.0036 sobre el liviano encogido y +0.0031 sobre `ens_23_libre` (los 3 cortes, IC90 > 0). Subido como `ens_23_libre_b1`: público **0.50286** |
-| B1 con etapa 2 en red (`scripts/run_b1.py`) | En curso |
+| B1 con etapa 2 en red (`scripts/run_b1.py`; U‑Net entrenada con la gran escala real + ruido) | Terminado (25 nov): 3 semillas, sobre base + B1 lineal suma +0.0025–0.0028 (los 3 cortes) |
+| Tandas 1–2 en Modal (10 variantes en paralelo, ~US$4) | Terminado: **dar el GFS (t−3, t, t+3) a la etapa 2 con ruido 1.0** (`b1_gfs_r1`) es lo mejor: base + B1 lineal + `b1_gfs_r1` = **0.5066** en el liviano (+0.0039 sobre la red sin GFS, los 3 cortes) y 0.5020 en `23_libre`. Sin ruido empeora; más ancho o más épocas no ayudan; 21 km rinde algo peor que 15 km. Sumar varias variantes da ≤ +0.0002 |
+| Tanda 3 en Modal (ruido 1.5 y 2, GFS ±6 h, GFS a 21 km, 2 semillas más) | En curso |
 | Reentrenar los modelos finales con `--save-weights` | Pendiente, antes del congelamiento del 3–4 dic |
 | `train/submission_notebook.ipynb` reproducible en Kaggle | Pendiente |
 | Producto (65 pts), README, `REPORTE_PRODUCTO.md` y video ≤ 3 min | Pendiente; es lo más urgente |

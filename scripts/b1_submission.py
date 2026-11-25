@@ -5,7 +5,7 @@
   B1 red:    artifacts/models/<red>_<base>/{oof,test}.npy   (scripts/run_b1.py)
 
 Uso:  python scripts/b1_submission.py --base liviano_enc --red b1_unet
-Escribe submissions/ens_<base>_b1red.csv y artifacts/b1/pesos_<base>_b1red.json.
+Escribe submissions/ens_<base>_<red>.csv y artifacts/b1/pesos_<base>_<red>.json.
 """
 import argparse
 import json
@@ -66,7 +66,7 @@ print(f"[{a.base}] base {score(bo, Y)[0]:.4f} · + B1 lineal + {a.red}: CV hones
 pesos = {n: [round(float(v), 3) for v in W[i]] for i, n in enumerate(["base", "b1_lineal", a.red])}
 print("pesos por variable (RH, T, U, V):", pesos)
 json.dump({"base": a.base, "red": a.red, "lam": a.lam, "pesos": pesos, "cv_honesto": round(score(hon, Y)[0], 4)},
-          open(os.path.join(ARTIFACTS, "b1", f"pesos_{a.base}_b1red.json"), "w"), indent=1)
+          open(os.path.join(ARTIFACTS, "b1", f"pesos_{a.base}_{a.red}.json"), "w"), indent=1)
 
 ref = pd.read_csv(os.path.join(REPO, "submissions", "ens_23_libre.csv"))
 parts = ref["id"].str.split("_", expand=True)
@@ -76,7 +76,7 @@ out = pd.DataFrame({"id": ref["id"]})
 for k, v in enumerate(VARS):
     out[v] = te[ti, px, k].round(3)
 assert len(out) == 646800 and out[VARS].notna().all().all()
-dest = os.path.join(REPO, "submissions", f"ens_{a.base}_b1red.csv")
+dest = os.path.join(REPO, "submissions", f"ens_{a.base}_{a.red}.csv")
 prev = os.path.join(REPO, "submissions", f"ens_{a.base}_b1.csv")
 if os.path.exists(prev):
     pv = pd.read_csv(prev)

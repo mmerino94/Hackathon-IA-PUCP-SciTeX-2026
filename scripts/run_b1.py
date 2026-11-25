@@ -29,18 +29,25 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from hackathon import registry
-from hackathon.data import ARTIFACTS, NC, NR, OFICIAL, P, REPO, fold_masks, load, oof_rows, test_rows
+from hackathon.data import ARTIFACTS, NC, NR, OFICIAL, P, REPO, fold_masks, load, oof_rows, shift_idx, test_rows
 from hackathon.metrics import score
 from hackathon.nn import FiLMRes, get_device, metric_loss
 
-BR = 5                                   # bloques 5×5 → grilla gruesa 14×7
-GR, GC = NR // BR, NC // BR
-CFG = dict(width=32, dropout=0.1, lr=2e-3, wd=1e-4, batch=32, epochs=30, ema=0.995, ruido=0.5)
+# bloque: lado del bloque de la gran escala (5 → grilla 14×7 ≈ 15 km; 7 → 10×5 ≈ 21 km)
+# gfs: además de la gran escala, la red ve el GFS interpolado a 3 km en las horas gfs_lags (4 canales por hora)
+CFG = dict(width=32, dropout=0.1, lr=2e-3, wd=1e-4, batch=32, epochs=30, ema=0.995, ruido=0.5, bloque=5, gfs=False,
+           gfs_lags=[-3, 0, 3])
 
 
-def gruesa(A: np.ndarray) -> np.ndarray:
-    """(n, 70, 35, 4) o (n, P, 4) → (n, 14, 7, 4)"""
-    return A.reshape(len(A), GR, BR, GC, BR, 4).mean((2, 4))
+def gruesa(A: np.ndarray, br: int = 5) -> np.ndarray:
+    """(n, 70, 35, 4) o (n, P, 4) → (n, 70/br, 35/br, 4)"""
+    return A.reshape(len(A), NR // br, br, NC // br, br, 4).mean((2, 4))
+
+
+def _interp_idx(g, w):
+    o = np.argsort(g); f = np.interp(w, g[o], np.arange(len(g)))
+    i0 = np.clip(np.floor(f).astype(int), 0, len(g) - 2)
+    return o[i0], o[i0 + 1], (f - i0)
 
 
 class B1Net(nn.Module):
@@ -69,14 +76,14 @@ class B1Net(nn.Module):
 
 
 class Datos:
-    def __init__(self, d, dev):
-        self.dev = dev
+    def __init__(self, d, dev, cfg):
+        self.dev = dev; br = cfg["bloque"]; self.gfs = cfg["gfs"]
         self.Y = torch.tensor(d.Y, dtype=torch.float32, device=dev).permute(0, 3, 1, 2).contiguous()   # (n_tr, 4, 70, 35)
-        self.Cg = torch.tensor(gruesa(d.Y.astype(np.float64)), dtype=torch.float32, device=dev).permute(0, 3, 1, 2)  # (n_tr, 4, 14, 7)
+        self.Cg = torch.tensor(gruesa(d.Y.astype(np.float64), br), dtype=torch.float32, device=dev).permute(0, 3, 1, 2)  # (n_tr, 4, gr, gc)
         self.mu = self.Cg.mean((0, 2, 3), keepdim=True); self.sd = self.Cg.std((0, 2, 3), keepdim=True) + 1e-6
         st = np.load(os.path.join(REPO, "motor", "static.npz"))
         dem = st["dem"].astype(np.float64)
-        rel = dem - np.repeat(np.repeat(dem.reshape(GR, BR, GC, BR).mean((1, 3)), BR, 0), BR, 1)
+        rel = dem - np.repeat(np.repeat(dem.reshape(NR // br, br, NC // br, br).mean((1, 3)), br, 0), br, 1)
         la, lo = np.meshgrid(st["wlat"], st["wlon"], indexing="ij")
         S = np.stack([(dem - dem.mean()) / dem.std(), rel / rel.std(), (la - la.mean()) / la.std(), (lo - lo.mean()) / lo.std()])
         self.S = torch.tensor(S, dtype=torch.float32, device=dev)[None]
@@ -84,12 +91,25 @@ class Datos:
         G = np.stack([np.sin(2 * np.pi * h / 24), np.cos(2 * np.pi * h / 24), np.sin(4 * np.pi * h / 24), np.cos(4 * np.pi * h / 24)], 1)
         self.G = torch.tensor(G, dtype=torch.float32, device=dev)
         self.C = torch.tensor(OFICIAL, dtype=torch.float32, device=dev)
+        self.cin = 8
+        if self.gfs:   # GFS (n, 17, 13, 4) → bilineal a la grilla de 3 km (n, 4, 70, 35), estandarizado con train
+            a0, a1, ty = _interp_idx(st["glat"], st["wlat"]); b0, b1, tx = _interp_idx(st["glon"], st["wlon"])
+            X = d.X.astype(np.float32); ty, tx = ty[None, :, None, None], tx[None, None, :, None]
+            Xi = ((1 - ty) * (1 - tx) * X[:, a0][:, :, b0] + (1 - ty) * tx * X[:, a0][:, :, b1]
+                  + ty * (1 - tx) * X[:, a1][:, :, b0] + ty * tx * X[:, a1][:, :, b1])
+            m_, s_ = Xi[: d.n_tr].mean((0, 1, 2)), Xi[: d.n_tr].std((0, 1, 2)) + 1e-6
+            self.Xi = torch.tensor(((Xi - m_) / s_).astype(np.float32), device=dev).permute(0, 3, 1, 2).contiguous()
+            self.lag = torch.tensor(np.stack([shift_idx(d.times, h, d.n_tr) for h in cfg["gfs_lags"]], 1), device=dev)
+            self.cin += 4 * self.lag.shape[1]
 
-    def entrada(self, cg):
-        """cg: (B, 4, 14, 7) gran escala física → (x (B, 8, 70, 35), base física interpolada (B, 4, 70, 35))."""
+    def entrada(self, cg, ii):
+        """cg: (B, 4, gr, gc) gran escala física; ii: filas globales → (x (B, cin, 70, 35), base física (B, 4, 70, 35))."""
         base = F.interpolate(cg, size=(NR, NC), mode="bilinear", align_corners=False)
         z = F.interpolate((cg - self.mu) / self.sd, size=(NR, NC), mode="bilinear", align_corners=False)
-        return torch.cat([z, self.S.expand(len(cg), -1, -1, -1)], 1), base
+        partes = [z, self.S.expand(len(cg), -1, -1, -1)]
+        if self.gfs:
+            partes += [self.Xi[self.lag[ii, j]] for j in range(self.lag.shape[1])]
+        return torch.cat(partes, 1), base
 
     def fisico(self, out, base):
         return base + out * self.sd.view(1, 4, 1, 1)
@@ -97,7 +117,7 @@ class Datos:
 
 def entrenar(D: Datos, cfg, filas, err_sd, seed, verbose):
     torch.manual_seed(seed); np.random.seed(seed)
-    model = B1Net(cfg["width"], cfg["dropout"]).to(D.dev)
+    model = B1Net(cfg["width"], cfg["dropout"], cin=D.cin).to(D.dev)
     ema = copy.deepcopy(model).eval()
     for p_ in ema.parameters():
         p_.requires_grad_(False)
@@ -113,7 +133,7 @@ def entrenar(D: Datos, cfg, filas, err_sd, seed, verbose):
             cg = D.Cg[ii]
             if cfg["ruido"] > 0:      # gran escala "degradada" como la que entrega la etapa 1
                 cg = cg + cfg["ruido"] * err_sd * torch.randn_like(cg)
-            x, base = D.entrada(cg)
+            x, base = D.entrada(cg, ii)
             pred = D.fisico(model(x, D.G[ii]), base)
             loss = metric_loss(pred, D.Y[ii], D.C)
             opt.zero_grad(set_to_none=True); loss.backward()
@@ -134,8 +154,9 @@ def predecir(D: Datos, model, cg_np, filas_g, bs=64):
     out = []
     for s in range(0, len(cg_np), bs):
         cg = torch.tensor(cg_np[s:s + bs], dtype=torch.float32, device=D.dev).permute(0, 3, 1, 2)
-        x, base = D.entrada(cg)
-        pred = D.fisico(model(x, D.G[torch.as_tensor(filas_g[s:s + bs], device=D.dev)]), base)
+        ii = torch.as_tensor(filas_g[s:s + bs], device=D.dev)
+        x, base = D.entrada(cg, ii)
+        pred = D.fisico(model(x, D.G[ii]), base)
         pred[:, 0] = pred[:, 0].clamp(0, 100)
         out.append(pred.permute(0, 2, 3, 1).reshape(len(pred), P, 4).cpu().numpy())
     return np.concatenate(out)
@@ -154,13 +175,14 @@ def main():
     print(f"[{a.name}] dispositivo={dev} cfg={cfg}", flush=True)
     t0 = time.time()
     d = load(); OOF, TEST = oof_rows(d), test_rows(d)
-    E1 = {os.path.basename(f).replace("etapa1_", "").replace(".npz", ""): np.load(f) for f in a.etapa1}
+    br = cfg["bloque"]; GR, GC = NR // br, NC // br
+    E1 = {os.path.basename(f).replace("etapa1_", "").replace(".npz", "").replace(f"_b{br}", ""): np.load(f) for f in a.etapa1}
     for e1 in E1.values():
-        assert e1["oof"].shape == (len(OOF), GR, GC, 4) and e1["test"].shape == (len(TEST), GR, GC, 4)
+        assert e1["oof"].shape == (len(OOF), GR, GC, 4) and e1["test"].shape == (len(TEST), GR, GC, 4), "etapa 1 con otro tamaño de bloque"
     e1 = next(iter(E1.values()))           # escala del ruido: error de la primera base
-    D = Datos(d, dev)
+    D = Datos(d, dev, cfg)
     Yo = d.Y.reshape(d.n_tr, P, 4)[OOF]
-    verdad_g = gruesa(d.Y.astype(np.float64))[OOF]
+    verdad_g = gruesa(d.Y.astype(np.float64), br)[OOF]
     oof = {b: np.full((len(OOF), P, 4), np.nan, np.float32) for b in E1}; test = {}
     for k in a.folds:
         tr, va = fold_masks(d, k); filas = np.where(tr[: d.n_tr])[0]
@@ -169,7 +191,7 @@ def main():
         else:
             mva = None; otras = np.ones(len(OOF), bool)
         # escala del error de la etapa 1 (solo con filas OOF fuera de este corte) → ruido de entrenamiento
-        es = (e1["oof"][otras] - verdad_g[otras]).std(0)                         # (14, 7, 4)
+        es = (e1["oof"][otras] - verdad_g[otras]).std(0)                         # (gr, gc, 4)
         err_sd = torch.tensor(es, dtype=torch.float32, device=dev).permute(2, 0, 1)[None]
         preds = {b: [] for b in E1}
         for s in a.seeds:

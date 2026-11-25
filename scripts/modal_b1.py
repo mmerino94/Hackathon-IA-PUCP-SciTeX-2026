@@ -1,0 +1,68 @@
+"""Lanzador de Modal para B1: cada variante de scripts/run_b1.py corre en su propia GPU, todas en paralelo.
+
+Una sola vez (sube los datos de la competencia a un volumen privado):
+  .venv/bin/python -m modal volume create scitex-datos
+  .venv/bin/python -m modal volume put scitex-datos data/train.npz /train.npz   (ídem test.npz y static.npz)
+Correr una tanda:
+  .venv/bin/python -m modal run --detach scripts/modal_b1.py --tanda 1
+Bajar resultados (quedan en el volumen scitex-salidas, una carpeta por variante y base):
+  .venv/bin/python -m modal volume get scitex-salidas <carpeta> artifacts/models/
+"""
+import json
+import os
+import subprocess
+
+import modal
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REM = "/root/repo"
+
+imagen = (
+    modal.Image.debian_slim(python_version="3.11")
+    .pip_install("torch==2.15.0", "numpy==2.4.6", "pandas==3.1.1", "scipy==1.17.1")
+    .add_local_dir(os.path.join(RAIZ, "src"), f"{REM}/src", ignore=["**/__pycache__"])
+    .add_local_file(os.path.join(RAIZ, "scripts", "run_b1.py"), f"{REM}/scripts/run_b1.py")
+    .add_local_file(os.path.join(RAIZ, "motor", "static.npz"), f"{REM}/motor/static.npz")
+    .add_local_dir(os.path.join(RAIZ, "artifacts", "b1"), f"{REM}/artifacts/b1", ignore=["base_*", "*.json"])
+)
+datos = modal.Volume.from_name("scitex-datos", create_if_missing=True)
+salidas = modal.Volume.from_name("scitex-salidas", create_if_missing=True)
+app = modal.App("scitex-b1", image=imagen)
+
+E1 = {5: ["etapa1_23_libre.npz", "etapa1_liviano_enc.npz"], 7: ["etapa1_23_libre_b7.npz", "etapa1_liviano_enc_b7.npz"]}
+TANDAS = {
+    # tanda 1: afinar la red que ya funciona (base: ancho 32, ruido 0.5, 30 épocas, bloque 5, sin GFS)
+    "1": {"b1_r0": {"ruido": 0.0}, "b1_r1": {"ruido": 1.0}, "b1_w64": {"width": 64}, "b1_e60": {"epochs": 60},
+          "b1_w64_r1": {"width": 64, "ruido": 1.0}},
+    # tanda 2: lo nuevo: gran escala a 21 km y GFS como entrada extra
+    "2": {"b1_b7": {"bloque": 7}, "b1_gfs": {"gfs": True}, "b1_b7_gfs": {"bloque": 7, "gfs": True},
+          "b1_gfs_w64": {"gfs": True, "width": 64}, "b1_gfs_r1": {"gfs": True, "ruido": 1.0}},
+    # tanda 3: seguir la dirección ganadora (GFS + ruido); "_semillas" fija las semillas de esa variante
+    "3": {"b1_gfs_r15": {"gfs": True, "ruido": 1.5}, "b1_gfs_r2": {"gfs": True, "ruido": 2.0},
+          "b1_gfs6_r1": {"gfs": True, "ruido": 1.0, "gfs_lags": [-6, -3, 0, 3, 6]},
+          "b1_gfs_r1_b7": {"gfs": True, "ruido": 1.0, "bloque": 7},
+          "b1_gfs_r1_s34": {"gfs": True, "ruido": 1.0, "_semillas": [3, 4]}},
+}
+
+
+@app.function(gpu="A10", timeout=3 * 3600, volumes={f"{REM}/data": datos, f"{REM}/artifacts/models": salidas})
+def correr(nombre: str, cfg: dict, semillas: list[int]):
+    cfg = dict(cfg); semillas = cfg.pop("_semillas", semillas)
+    e1 = [f"{REM}/artifacts/b1/{f}" for f in E1[cfg.get("bloque", 5)]]
+    cmd = ["python", f"{REM}/scripts/run_b1.py", "--name", nombre, "--etapa1", *e1, "--cfg", json.dumps(cfg),
+           "--seeds", *map(str, semillas)]
+    r = subprocess.run(cmd, cwd=REM, capture_output=True, text=True)
+    salidas.commit()
+    clave = [l for l in r.stdout.splitlines() if "CV oficial" in l or "listo en" in l or "época 01" in l]
+    return nombre, r.returncode, "\n".join(clave) + (("\n" + r.stderr[-1500:]) if r.returncode else "")
+
+
+@app.local_entrypoint()
+def main(tanda: str = "1", semillas: str = "0,1,2"):
+    sem = [int(x) for x in semillas.split(",")]
+    variantes = {}
+    for t in (tanda.split(",") if tanda != "todas" else list(TANDAS)):
+        variantes.update(TANDAS[t])
+    print(f"Lanzando {len(variantes)} variantes en paralelo: {list(variantes)} · semillas {sem}", flush=True)
+    for nombre, rc, txt in correr.starmap([(n, c, sem) for n, c in variantes.items()], order_outputs=False):
+        print(f"== {nombre} (código {rc})\n{txt}", flush=True)
