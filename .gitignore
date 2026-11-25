@@ -24,3 +24,7 @@ artifacts/
 submissions/
 *.npy
 optuna_*.db
+
+# Motor del producto: coeficientes exportados (derivados del train, permitidos junto a los pesos)
+!motor/
+!motor/*.npz
