@@ -5,6 +5,7 @@ Documento de registro de todo lo hecho para la competencia de Kaggle: los datos,
 Documentos relacionados:
 - [`docs/CONTEXTO_EQUIPO.md`](CONTEXTO_EQUIPO.md): guía corta para el equipo, con la regla de decisión y el código de validación.
 - [`experiments/RESULTADOS.md`](../experiments/RESULTADOS.md): tabla viva de modelos.
+- [`docs/INVESTIGACION_MEJORAS.md`](INVESTIGACION_MEJORAS.md): diagnóstico del techo, experimento oráculo, revisión de literatura y hoja de ruta (25 nov).
 
 ---
 
