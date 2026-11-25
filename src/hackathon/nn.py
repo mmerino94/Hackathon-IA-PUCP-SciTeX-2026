@@ -212,7 +212,11 @@ class DownscaleNet(nn.Module):
         else:
             self.coarse = CoarseCNN(4 * len(cfg["lags_coarse"]), cw)
         self.gmlp = nn.Sequential(nn.Linear(gdim, 64), nn.GELU(), nn.Linear(64, 64))
-        self.e1 = FiLMRes(c_fine + cw, w, 64, dr)
+        k_pix = cfg.get("pix_emb", 0)
+        # Mapa aprendible por píxel (Rasp & Lerch 2018): k canales libres de 72×36 que la red ajusta como
+        # "identidad" de cada lugar; el weight decay de AdamW lo mantiene pequeño
+        self.pix = nn.Parameter(torch.zeros(1, k_pix, NR + 2, NC + 1)) if k_pix else None
+        self.e1 = FiLMRes(c_fine + cw + k_pix, w, 64, dr)
         self.e2 = FiLMRes(w, 2 * w, 64, dr)
         self.e3 = FiLMRes(2 * w, 4 * w, 64, dr)
         self.mid = FiLMRes(4 * w, 4 * w, 64, dr)
@@ -234,7 +238,8 @@ class DownscaleNet(nn.Module):
         c = self.coarse(coarse)
         c = F.grid_sample(c, grid.expand(fine.shape[0], -1, -1, -1), align_corners=True)
         gg = self.gmlp(g)
-        e1 = self.e1(torch.cat([fine, c], 1), gg)
+        parts = [fine, c] if self.pix is None else [fine, c, self.pix.expand(fine.shape[0], -1, -1, -1)]
+        e1 = self.e1(torch.cat(parts, 1), gg)
         e2 = self.e2(F.avg_pool2d(e1, 2), gg)
         e3 = self.e3(F.avg_pool2d(e2, 2), gg)
         m = self.mid(e3, gg)
