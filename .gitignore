@@ -20,7 +20,10 @@ venv/
 kaggle.json
 
 # Artefactos pesados del pipeline (predicciones OOF/test, pesos intermedios, submissions)
-artifacts/
+artifacts/*
+!artifacts/b1/
+artifacts/b1/*
+!artifacts/b1/etapa1_*.npz
 submissions/
 *.npy
 optuna_*.db

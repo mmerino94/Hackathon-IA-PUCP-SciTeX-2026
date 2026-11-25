@@ -31,9 +31,12 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 
 | Submission subida (24–25 nov) | CV (nuestra validación) | Público Kaggle |
 |---|---|---|
+| **`ens_23_libre_b1`**: `ens_23_libre` + B1 sencillo (gran escala 5×5 del ensamble → detalle fino lineal entrenado con el WRF real; mezcla por variable) | 0.4948 (+0.0031 vs su base) | **0.50286** ← mejor público |
+| `ens_38_h3b2`: 38 modelos (registro + descartados), pesos por 3 grupos de hora × 2 bandas de altura | 0.4909 (dejando 1 día fuera: 0.5011) | 0.49743 |
+| **`ens_23_libre`**: stacking de los 23 modelos con pesos libres (prueba de la maldición del ganador) | 0.4917 (0.5011 sin corregir) | 0.50032 |
 | `ens_liviano_enc`: el liviano con pesos encogidos al promedio (λ = 0.5) | **0.4962** | 0.49797 |
 | `ens_liviano`: solo 6 piezas (MOS, rango reducido, U‑Net v1, v2, brrr y CNN) | 0.4950 | 0.49902 |
-| **`ens_v2`**: lo anterior + U‑Net de Optuna v2 de Jorge (`unet_v2`) | 0.4943 | **0.49944** ← mejor público |
+| `ens_v2`: lo anterior + U‑Net de Optuna v2 de Jorge (`unet_v2`) | 0.4943 | 0.49944 |
 | `ens_brrr6s`: `ens_brrr` con `unet_brrr` de 6 semillas | 0.4936 | 0.49711 |
 | `ens_brrr`: lo anterior + U‑Net entrenada sobre la base MOS + rango reducido (`unet_brrr`) | 0.4934 | 0.49593 |
 | `ens_rrr_opt`: lo anterior con la regresión de rango reducido optimizada con Optuna (`rrr_opt2`) | 0.4928 | 0.49509 |
@@ -217,6 +220,8 @@ Sí. Llevamos 12 subidas:
 | Ensamble liviano de 6 piezas (`ens_liviano`) | 0.4950 | 0.49902 | +0.004 |
 | Liviano con pesos encogidos (`ens_liviano_enc`) | 0.4962 | 0.49797 | +0.002 |
 
+- **B1 sencillo (25 nov, 3 p. m.): +0.003 en CV y +0.0025 en el público.** El 34–61 % del error es de gran escala y el resto es detalle fino; con la gran escala verdadera, un modelo lineal reproduce el detalle fino mucho mejor que las redes (oráculo 0.675). Promediar el ensamble en bloques 5×5 (15 km) y bajarlo a 3 km con una regresión lineal entrenada con el WRF real, mezclada ~50/50 con el ensamble, suma +0.0036 al liviano encogido y +0.0031 a `ens_23_libre`, en los 3 cortes y en las 16 configuraciones probadas. Siguiente: etapa 2 no lineal (U‑Net entrenada con gran escala real + ruido).
+- **Lección del 25 nov (tarde): entre ensambles parecidos, ni la CV ni el público resuelven diferencias de ~0.003.** `ens_23_libre` (CV temporal 0.4917) sacó 0.50032, por encima de los ensambles con mejor CV; eso sugirió validar los pesos dejando días fuera, que ordenaba bien los 7 envíos previos (Pearson 0.95). Con esa vara, `ens_38_h3b2` era el mejor (0.5011) y se predijo 0.501–0.503 en el público: sacó 0.49743. Con los 8 envíos, ninguna vara predice bien el público entre ensambles (Pearson 0.12 a 0.57). Los 8 ensambles recientes caen entre 0.4951 y 0.5003 en el público: ahí domina el ruido del público (~10 días) y el cambio de estación. No perseguir el público con variantes de la combinación; solo los cambios grandes (≥ 0.005 en CV) se reprodujeron de forma confiable.
 - La CV ordenó bien todos los pares que difieren más de ~0.002. Con diferencias de ~0.001 (liviano contra completo, encogido contra liviano), el público ya no resuelve el orden: es ruido.
 - **El público es muy ruidoso.** Remuestreando nuestra validación, el score de un mismo modelo con 10 días al azar tiene una desviación estándar de **0.017**. En el privado (~23 días) es 0.009. Por eso el último envío subió +0.0048 en el público cuando la CV subió +0.0008.
 - Las mejoras con explicación física se transfieren bien: 00 UTC dio +0.0063 en CV y +0.0047 en el público.

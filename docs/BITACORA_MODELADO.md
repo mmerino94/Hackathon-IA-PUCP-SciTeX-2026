@@ -402,6 +402,10 @@ Configuración: TPE multivariado, MedianPruner y objetivo = promedio de los cort
 | 3 semillas más de `unet_brrr` y su versión CNN | Terminado (25 nov, 1:38 a. m.): +0.0002 (subido: 0.49711) y −0.0003 |
 | Optuna v2 de la red | Terminado: `unet_v2`, +0.0008, subido como `ens_v2` (público 0.49944) |
 | `unet_v2` sobre la base MOS + rango reducido (`unet_v2_brrr`) | Terminado (25 nov): sola CV 0.4646; en el liviano encogido +0.0001 (IC90 [−0.0003, 0.0005]); reemplazando a `unet_brrr_6s` −0.0004. No entra |
+| Búsqueda exhaustiva de ensambles (25 nov) | Terminado: 62,832 combinaciones de 3–7 modelos del pool más ~40 procedimientos (Caruana, top‑k, mejor subconjunto por variable y hora, stacking con λ). Ninguno supera al liviano encogido (0.4963) por más de +0.0001. Con selección anidada (elegir con los cortes 1–2 y medir en el 3), los mejores bajan ~0.001 en el corte 3. El ensamble actual está en una meseta: más métrica solo puede venir de modelos nuevos |
+| U‑Net chica y mapa por píxel (kernel `hackathon-pucp-regul`, 25 nov) | Terminado: `unet_small32` 0.4649, `unet_pix` 0.4713, `unet_small48` 0.4678 solas; en el liviano encogido −0.0002, 0.0000 y −0.0004 (las tres juntas −0.0006). No entran |
+| B1 sencillo: gran escala 5×5 del ensamble → detalle fino con ridge entrenado con el WRF real (25 nov) | Terminado: +0.0036 sobre el liviano encogido y +0.0031 sobre `ens_23_libre` (los 3 cortes, IC90 > 0). Subido como `ens_23_libre_b1`: público **0.50286** |
+| B1 con etapa 2 en red (`scripts/run_b1.py`) | En curso |
 | Reentrenar los modelos finales con `--save-weights` | Pendiente, antes del congelamiento del 3–4 dic |
 | `train/submission_notebook.ipynb` reproducible en Kaggle | Pendiente |
 | Producto (65 pts), README, `REPORTE_PRODUCTO.md` y video ≤ 3 min | Pendiente; es lo más urgente |
