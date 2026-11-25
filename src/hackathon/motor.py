@@ -206,3 +206,28 @@ class Motor:
         B = self.mos(ctx)
         return {"ctx": ctx, "gfs_interp": ctx.I.astype(np.float32), "mos_full": B, "rrr_opt2": self.rrr(ctx, B),
                 "init00": self.init00(ctx)}
+
+
+def predecir_redes(ctx: Context, bases: dict, carpeta: str, dev=None) -> dict:
+    """Promedio de semillas de cada red guardada en carpeta/<nombre>/pesos_s*.pt.
+    bases: {"": base MOS, "rrr": base MOS + rango reducido} para las filas de ctx."""
+    import glob as _glob
+    import torch
+    from .nn import DownscaleNet, Tensors, get_device, predict
+    dev = dev or get_device()
+    out = {}
+    for mdir in sorted(_glob.glob(os.path.join(carpeta, "*"))):
+        files = sorted(_glob.glob(os.path.join(mdir, "pesos_s*.pt")))
+        if not files:
+            continue
+        T, preds = None, []
+        for f in files:
+            ck = torch.load(f, map_location="cpu", weights_only=False)
+            if T is None:
+                T = Tensors(ctx, bases[ck.get("base", "")], np.array([], int), ck["cfg"], dev, stats=ck["stats"])
+            model = DownscaleNet(ck["cfg"], T.c_fine, T.G.shape[1]).to(dev)
+            model.load_state_dict(ck["state_dict"])
+            with torch.no_grad():
+                preds.append(predict(model, T, np.arange(ctx.d.n)))
+        out[os.path.basename(mdir)] = np.mean(preds, 0).astype(np.float32)
+    return out

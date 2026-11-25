@@ -37,12 +37,15 @@ def _norm_stats(a: np.ndarray, axis) -> tuple[np.ndarray, np.ndarray]:
 class Tensors:
     """Todos los insumos en el dispositivo, normalizados con estadísticas del corte de entrenamiento."""
 
-    def __init__(self, ctx: Context, B: np.ndarray, tr_rows: np.ndarray, cfg: dict, dev: torch.device):
+    def __init__(self, ctx: Context, B: np.ndarray, tr_rows: np.ndarray, cfg: dict, dev: torch.device,
+                 stats: dict | None = None):
+        """`stats`: estadísticas de normalización guardadas con los pesos (inferencia en el producto, sin train)."""
         d = ctx.d
         self.dev, self.cfg = dev, cfg
         tr = np.sort(tr_rows)
         sub = tr[:: max(1, len(tr) // 600)]
-        mu_i, sd_i = _norm_stats(ctx.I[sub], (0, 1))
+        st = stats or {}
+        mu_i, sd_i = (st["mu_i"], st["sd_i"]) if stats else _norm_stats(ctx.I[sub], (0, 1))
         f32 = lambda a: torch.as_tensor(np.ascontiguousarray(a), dtype=torch.float32, device=dev)
         grid4 = lambda a: a.reshape(a.shape[0], NR, NC, 4).transpose(0, 3, 1, 2)
         self.I = f32(grid4((ctx.I - mu_i) / sd_i))
@@ -54,7 +57,7 @@ class Tensors:
             x = ctx.derived(rows)
             der.append(np.stack([x["rh_phys"], x["upslope"], x["spd"], x["t_phys"]], 1))
         D = np.concatenate(der).astype(np.float32)                      # (n, 4, P)
-        mu_d, sd_d = _norm_stats(D[sub], (0, 2))
+        mu_d, sd_d = (st["mu_d"], st["sd_d"]) if stats else _norm_stats(D[sub], (0, 2))
         self.D = f32(((D - mu_d[None, :, None]) / sd_d[None, :, None]).reshape(d.n, 4, NR, NC))
         self.S = f32(ctx.static)[None]
         self.rot = None
@@ -69,10 +72,10 @@ class Tensors:
             along, across = u * ax + v * ay, -u * ay + v * ax
             sw = float(np.sqrt(ctx.I[sub][..., 2:].var()))
             self.Wrot = f32(np.stack([along, across], 1) / sw)               # (n, 2, 70, 35)
-        mu_c, sd_c = _norm_stats(d.X[sub], (0, 1, 2))
+        mu_c, sd_c = (st["mu_c"], st["sd_c"]) if stats else _norm_stats(d.X[sub], (0, 1, 2))
         self.Xc = f32(((d.X - mu_c) / sd_c).transpose(0, 3, 1, 2))      # (n, 4, 17, 13), fila 0 = norte
         G = np.concatenate([ctx.harm, ctx.gamma[:, None] * 1000, ctx.pcs, ctx.dmeans], 1)
-        mu_g, sd_g = _norm_stats(G[sub], 0)
+        mu_g, sd_g = (st["mu_g"], st["sd_g"]) if stats else _norm_stats(G[sub], 0)
         self.G = f32((G - mu_g) / sd_g)
         self.H = f32(ctx.harm)
         self.hour = torch.as_tensor(d.hours, device=dev)
