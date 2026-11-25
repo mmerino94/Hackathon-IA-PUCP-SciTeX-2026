@@ -1,6 +1,6 @@
 # Bitácora de modelado · Equipo SciTeX · Hackathon IA PUCP 2026
 
-Documento de registro de todo lo hecho para la competencia de Kaggle: los datos, la metodología, cada camino probado con su métrica y las decisiones tomadas. Actualizado el **25 de noviembre de 2026, 2:00 a. m.** (Lima).
+Documento de registro de todo lo hecho para la competencia de Kaggle: los datos, la metodología, cada camino probado con su métrica y las decisiones tomadas. Actualizado el **25 de noviembre de 2026, 5:15 a. m.** (Lima).
 
 Documentos relacionados:
 - [`docs/CONTEXTO_EQUIPO.md`](CONTEXTO_EQUIPO.md): guía corta para el equipo, con la regla de decisión y el código de validación.
@@ -13,12 +13,12 @@ Documentos relacionados:
 | | |
 |---|---|
 | **Tarea** | Downscaling: convertir el pronóstico global GFS (17 × 13 celdas, ~27 km) en los mapas del modelo regional WRF (70 × 35 píxeles, 3 km), para RH, T, U y V, en la Cordillera Blanca (Áncash, Perú) |
-| **Mejor envío** | `ens_brrr`: CV **0.4934**, público **0.49593** |
-| **Posición** (25 nov, 2:00 a. m.) | **1.º** en el público. NoTeX sigue en 0.49026 |
+| **Mejor envío** | `ens_v2`: CV **0.4943**, público **0.49944** |
+| **Posición** (25 nov, 5:10 a. m.) | **1.º** en el público. Le sigue AAATeX con 0.49669 |
 | **Baseline de la organización** | 0.42782 |
 | **Mejor modelo individual** | U‑Net residual con ConvGRU ajustada con Optuna, 6 semillas: CV 0.4771 |
 | **Hallazgo clave** | El WRF se reinicia cada día a las 00 UTC desde el GFS. Tratar esa hora aparte dio +0.006 |
-| **Evolución del CV** | 0.138 (climatología) → 0.390 (MOS) → 0.444 (LightGBM) → 0.473 (1.er ensamble) → 0.4808 (Optuna) → 0.4871 (00 UTC) → 0.4901 (semillas y CNN) → 0.4909 (rango reducido) → 0.4928 (rango reducido con Optuna) → 0.4934 (U‑Net sobre base MOS + rango reducido) |
+| **Evolución del CV** | 0.138 (climatología) → 0.390 (MOS) → 0.444 (LightGBM) → 0.473 (1.er ensamble) → 0.4808 (Optuna) → 0.4871 (00 UTC) → 0.4901 (semillas y CNN) → 0.4909 (rango reducido) → 0.4928 (rango reducido con Optuna) → 0.4934 (U‑Net sobre base MOS + rango reducido) → 0.4936 (6 semillas) → 0.4943 (U‑Net de Optuna v2) |
 
 ---
 
@@ -156,8 +156,10 @@ score = 1 − ¼ · ( RMSE_RH/25.360 + RMSE_T/2.0652 + RMSE_U/2.6776 + RMSE_V/2.
 | `ens_rrr` | 0.4909 | 0.49236 | +0.001 |
 | `ens_rrr_opt` | 0.4928 | 0.49509 | +0.002 |
 | `ens_brrr` | 0.4934 | 0.49593 | +0.003 |
+| `ens_brrr6s` | 0.4936 | 0.49711 | +0.004 |
+| `ens_v2` | 0.4943 | 0.49944 | +0.005 |
 
-La CV ordenó bien los 8 envíos y el público siempre quedó dentro de ±0.006. Las mejoras con explicación física se transfieren mejor al público.
+La CV ordenó bien los 10 envíos y el público siempre quedó dentro de ±0.006. Las mejoras con explicación física se transfieren mejor al público.
 
 ---
 
@@ -276,7 +278,8 @@ Configuración: TPE multivariado, MedianPruner y objetivo = promedio de los cort
 | U‑Net 3.ª de Optuna (`opt31`) | 0.489 | 0.462 | 0.460 | 0.4701 | ~+0.0002 | ✅ (marginal) |
 | U‑Net 2.ª de Optuna (`opt45`) | 0.492 | 0.455 | 0.463 | 0.4696 | ~+0.0002 | ✅ (marginal) |
 | **U‑Net sobre base MOS + rango reducido** (`unet_brrr`, 3 semillas; base con cross‑fitting en 5 bloques) | 0.475 | 0.456 | 0.465 | 0.4649 | **+0.0006** (cortes 2 y 3: +0.0014 y +0.0020) | ✅ |
-| `unet_brrr` con 6 semillas | 0.483 | 0.463 | 0.471 | 0.4720 | +0.0002 sobre la de 3 | ⚪ (no pasa la regla) |
+| `unet_brrr` con 6 semillas | 0.483 | 0.463 | 0.471 | 0.4720 | +0.0002 sobre la de 3 | ✅ (subido a pedido) |
+| **U‑Net de Optuna v2** (`unet_v2`, Jorge, 3 semillas; ventana muy larga, ancho 96/64, dropout 0.39, lr 6.6e‑4, batch 16, 32 épocas) | 0.501 | 0.454 | 0.463 | 0.4720 | **+0.0008** (IC90 [+0.0002, +0.0013]) | ✅ |
 | U‑Net CNN sobre base MOS + rango reducido, 3 semillas | 0.470 | 0.448 | 0.464 | 0.4603 | −0.0003 | ❌ |
 | U‑Net con bagging por semanas | — | — | — | 0.4617 | −0.0008 | ❌ |
 | **Regresión de rango reducido optimizada** (`rrr_opt2`): 228 patrones, λ = 451, 126 componentes del GFS + γ y medias del dominio | 0.482 | 0.446 | 0.443 | **0.4564** | **+0.0019** | ✅ |
@@ -318,7 +321,8 @@ Configuración: TPE multivariado, MedianPruner y objetivo = promedio de los cort
 | `ens_rrr` | + `opt45`, `opt31`, CNN de 6 semillas y regresión de rango reducido | 0.4909 | +0.0008 | 0.49236 |
 | `ens_rrr_opt` | Rango reducido optimizado con Optuna (3 rondas) | 0.4928 | +0.0019 | 0.49509 |
 | `ens_brrr` | + U‑Net entrenada sobre la base MOS + rango reducido (`unet_brrr`, 3 semillas) | **0.4934** | +0.0006 | **0.49593** |
-| — | `unet_brrr` con 6 semillas | 0.4936 | +0.0002 | — (no pasa la regla) |
+| `ens_brrr6s` | `unet_brrr` con 6 semillas | 0.4936 | +0.0002 | 0.49711 |
+| `ens_v2` | + U‑Net de Optuna v2 de Jorge | **0.4943** | +0.0008 | **0.49944** |
 
 ### 5.4 Ideas descartadas (con su evidencia)
 
@@ -394,8 +398,9 @@ Configuración: TPE multivariado, MedianPruner y objetivo = promedio de los cort
 | U‑Net con atención, 3 semillas | Terminado: 0.4656 sola y −0.0001 en el ensamble. Descartada |
 | Pseudo‑etiquetas | Terminado: resultado mixto (ver 5.4). Descartado por ahora |
 | U‑Net sobre base MOS + rango reducido | Terminado: +0.0006, subido como `ens_brrr` (público 0.49593) |
-| 3 semillas más de `unet_brrr` y su versión CNN | Terminado (25 nov, 1:38 a. m.): +0.0002 y −0.0003. No pasan la regla |
-| Optuna v2 de la red | GPU de Jorge, noche del 24 nov |
+| 3 semillas más de `unet_brrr` y su versión CNN | Terminado (25 nov, 1:38 a. m.): +0.0002 (subido: 0.49711) y −0.0003 |
+| Optuna v2 de la red | Terminado: `unet_v2`, +0.0008, subido como `ens_v2` (público 0.49944) |
+| `unet_v2` sobre la base MOS + rango reducido | Propuesto a Jorge |
 | Reentrenar los modelos finales con `--save-weights` | Pendiente, antes del congelamiento del 3–4 dic |
 | `train/submission_notebook.ipynb` reproducible en Kaggle | Pendiente |
 | Producto (65 pts), README, `REPORTE_PRODUCTO.md` y video ≤ 3 min | Pendiente; es lo más urgente |

@@ -27,11 +27,13 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 
 ## 2. Dónde estamos
 
-**Leaderboard público: 1.º lugar (equipo SciTeX, 0.49593).** Le siguen NoTeX (0.49026) y Los ByteChofas (0.47377). El baseline de los organizadores está en 0.42782.
+**Leaderboard público (25 nov, 5:10 a. m.): 1.º lugar (equipo SciTeX, 0.49944).** Le siguen AAATeX (0.49669), NoTeX (0.49026), Los ByteChofas (0.48836) y Apu3k (0.48648). El baseline de los organizadores está en 0.42782.
 
 | Submission subida (24–25 nov) | CV (nuestra validación) | Público Kaggle |
 |---|---|---|
-| **`ens_brrr`**: lo anterior + U‑Net entrenada sobre la base MOS + rango reducido (`unet_brrr`) | **0.4934** | **0.49593** ← mejor actual |
+| **`ens_v2`**: lo anterior + U‑Net de Optuna v2 de Jorge (`unet_v2`) | **0.4943** | **0.49944** ← mejor actual |
+| `ens_brrr6s`: `ens_brrr` con `unet_brrr` de 6 semillas | 0.4936 | 0.49711 |
+| `ens_brrr`: lo anterior + U‑Net entrenada sobre la base MOS + rango reducido (`unet_brrr`) | 0.4934 | 0.49593 |
 | `ens_rrr_opt`: lo anterior con la regresión de rango reducido optimizada con Optuna (`rrr_opt2`) | 0.4928 | 0.49509 |
 | `ens_rrr`: + regresión de rango reducido + 2.ª y 3.ª red de Optuna + CNN con 6 semillas | 0.4909 | 0.49236 |
 | `ens_jorge_6s_cnn`: ensamble de las 00 UTC + U‑Net de Optuna con 6 semillas + U‑Net CNN de Jorge | 0.4901 | 0.48758 |
@@ -48,8 +50,11 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 **Noche del 24 nov:** probamos las ideas de dos expertos externos.
 - La **regresión de rango reducido** sumó, y más todavía optimizada con Optuna. El resto no (ver la tabla "Lo que probamos y NO sumó").
 - **La U‑Net sobre una base más fuerte** (MOS + rango reducido, con cross‑fitting) sumó **+0.0006** y mejoró los cortes 2 y 3: es el envío actual (`ens_brrr`, público 0.49593).
-- No sumaron: bagging por semanas (−0.0008), ajuste fino (~0), LightGBM con forzamiento (−0.0001), 3 semillas más de `unet_brrr` (la red sola sube de 0.4649 a 0.4720, pero el ensamble solo +0.0002) y su versión CNN (−0.0003).
-- Sigue corriendo en la GPU de Jorge: Optuna v2.
+- No sumaron: bagging por semanas (−0.0008), ajuste fino (~0), LightGBM con forzamiento (−0.0001) y la versión CNN de `unet_brrr` (−0.0003).
+- 3 semillas más de `unet_brrr`: la red sola sube de 0.4649 a 0.4720, pero el ensamble solo +0.0002. No pasaba la regla; lo subimos para verlo y dio 0.49711.
+
+**Mañana del 25 nov:** la **Optuna v2 de Jorge** (42 ensayos; ganó ventana muy larga, ancho 96/64, dropout 0.39, lr 6.6e‑4, batch 16, 32 épocas) dio `unet_v2`: 0.4720 sola (0.5011 / 0.4538 / 0.4625). En el ensamble suma **+0.0008** (IC90 [+0.0002, +0.0013], DM p = 0.047; cortes +0.0017 / −0.0003 / +0.0009). No llega al +0.003 de la regla, pero es significativo y lo subimos: **público 0.49944**, nuestro mejor envío.
+- Siguiente paso propuesto: la misma cfg v2 sobre la base MOS + rango reducido (`unet_v2_brrr`), que junta las dos piezas que más sumaron.
 - **Conclusión:** el modelo está en rendimientos decrecientes (últimas mejoras: +0.0019, +0.0006, +0.0002). Toca priorizar el producto (65 pts).
 - La tabla completa está en [`experiments/RESULTADOS.md`](../experiments/RESULTADOS.md).
 
@@ -88,7 +93,8 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 
 | Modelo | CV total | Comentario |
 |---|---|---|
-| Ensamble con 00 UTC aparte + redes de 6 semillas + rango reducido optimizado + U‑Net sobre base MOS+RRR (subido, `ens_brrr`) | **0.4934** | Mejor actual |
+| Ensamble con 00 UTC aparte + redes de 6 semillas + rango reducido optimizado + U‑Net sobre base MOS+RRR de 6 semillas + U‑Net v2 (subido, `ens_v2`) | **0.4943** | Mejor actual |
+| **U‑Net de Optuna v2** (`unet_v2`, Jorge, 3 semillas: ventana muy larga, ancho 96/64, dropout 0.39) | 0.4720 | Casi igual que la v1 sola (0.4716), pero **+0.0008** en el ensamble: se equivoca distinto. Tarda el triple (125 min con 3 semillas en la RTX 2080) |
 | **U‑Net sobre base MOS + rango reducido** (`unet_brrr`, 3 semillas) | 0.4649 | Sola rinde menos que la U‑Net de Optuna, pero **+0.0006** en el ensamble (cortes 2 y 3: +0.0014 y +0.0020). Con 6 semillas sube a 0.4720 sola, pero el ensamble solo gana +0.0002. `scripts/run_rrr_base.py` + `run_nn.py --base rrr` |
 | **Regresión de rango reducido optimizada** (`rrr_opt2`: 228 patrones, λ = 451, 126 componentes del GFS en t−3, t y t+3, más γ y las medias del dominio) | **0.4564** | Familia lineal: patrones espaciales de cómo el WRF corrige al MOS. Sola supera a LightGBM; **+0.0019** en el ensamble, consistente en los 3 cortes. `scripts/optuna_rrr.py` |
 | Regresión de rango reducido sin optimizar (`rrr`, K = 128, λ = 300) | 0.4488 | +0.0004 en el ensamble; reemplazada por la optimizada |
@@ -136,7 +142,6 @@ Claves que explican el resultado:
 | Rango reducido con el estado de las 00 UTC o los saltos de ciclo, y otras variantes | ≤ +0.0001 |
 | Bagging por semanas de la U‑Net (`unet_bag`) | 0.4617 sola; −0.0008 en el ensamble |
 | Ajuste fino con los últimos 21 días | Diferencia despreciable |
-| 3 semillas más de `unet_brrr` (6 en total) | Sola 0.4649 → 0.4720, pero +0.0002 en el ensamble (corte 1: −0.0009) |
 | U‑Net CNN sobre base MOS + rango reducido (`unet_brrr_cnn`) | 0.4603 sola; −0.0003 |
 
 ## 6. La métrica oficial
@@ -181,7 +186,7 @@ Nunca usen un split aleatorio: horas seguidas son casi idénticas y la validaci�
 
 ### 7.2 Calibración: ¿la CV predice Kaggle?
 
-Sí. Llevamos 8 subidas:
+Sí. Llevamos 10 subidas:
 
 | Envío | CV | Público | Público − CV |
 |---|---|---|---|
@@ -193,8 +198,10 @@ Sí. Llevamos 8 subidas:
 | Ensamble con rango reducido (`ens_rrr`) | 0.4909 | 0.49236 | +0.001 |
 | Ensamble con rango reducido optimizado (`ens_rrr_opt`) | 0.4928 | 0.49509 | +0.002 |
 | + U‑Net sobre base MOS + rango reducido (`ens_brrr`) | 0.4934 | 0.49593 | +0.003 |
+| `unet_brrr` con 6 semillas (`ens_brrr6s`) | 0.4936 | 0.49711 | +0.004 |
+| + U‑Net de Optuna v2 (`ens_v2`) | 0.4943 | 0.49944 | +0.005 |
 
-- La CV **ordenó bien los 8 modelos**.
+- La CV **ordenó bien los 10 modelos**.
 - **El público es muy ruidoso.** Remuestreando nuestra validación, el score de un mismo modelo con 10 días al azar tiene una desviación estándar de **0.017**. En el privado (~23 días) es 0.009. Por eso el último envío subió +0.0048 en el público cuando la CV subió +0.0008.
 - Las mejoras con explicación física se transfieren bien: 00 UTC dio +0.0063 en CV y +0.0047 en el público.
 - El público siempre quedó a menos de 0.006 de la CV.
@@ -205,7 +212,7 @@ Sí. Llevamos 8 subidas:
 
 ### 7.3 Regla de decisión: ¿subo o no subo?
 
-**Primero, la condición de entrada:** solo se plantea subir un modelo si su métrica en la CV es **mejor que la del mejor modelo que ya tenemos** (hoy, **0.4934** del ensamble subido `ens_brrr`; para subir algo nuevo hace falta **≥ 0.4964**; la cifra vigente está en `experiments/RESULTADOS.md`). Si no la supera, ni se propone: se registra y, como mucho, se prueba dentro del ensamble. Subir algo peor solo para "ver qué da" en el público gasta un envío del equipo y no nos dice nada útil.
+**Primero, la condición de entrada:** solo se plantea subir un modelo si su métrica en la CV es **mejor que la del mejor modelo que ya tenemos** (hoy, **0.4943** del ensamble subido `ens_v2`; para subir algo nuevo hace falta **≥ 0.4973**; la cifra vigente está en `experiments/RESULTADOS.md`). Si no la supera, ni se propone: se registra y, como mucho, se prueba dentro del ensamble. Subir algo peor solo para "ver qué da" en el público gasta un envío del equipo y no nos dice nada útil.
 
 Si la supera, se sube a Kaggle solo si cumple las tres condiciones:
 
@@ -326,7 +333,7 @@ Pesos y CSV no se suben a GitHub (`artifacts/` y `submissions/` están en `.giti
 | Frente | Qué hay que hacer | Peso |
 |---|---|---|
 | **Producto** (lo más urgente) | Elegir el usuario y la decisión concreta (heladas en valles para agricultores, viento y frío para andinistas, riesgo por distrito para municipios). Construir la app sobre `app/gfs_forecast.py` con **nuestros pesos**. Agregar la probabilidad de helada (el modelo puede dar incertidumbre). Caché de Open‑Meteo. | 65 pts |
-| Modelo | Optuna v2 (Jorge), bagging por semanas y ajuste fino (Kaggle) → ensamble final. **Elegir a mano los 2 envíos finales** (mejor CV + uno robusto o liviano). Reentrenar los modelos finales con `--save-weights` para el producto. `train/submission_notebook.ipynb` reproducible en Kaggle | 35 pts |
+| Modelo | `unet_v2` sobre la base MOS + rango reducido (Jorge) → ensamble final. **Elegir a mano los 2 envíos finales** (mejor CV + uno robusto o liviano). Reentrenar los modelos finales con `--save-weights` para el producto. `train/submission_notebook.ipynb` reproducible en Kaggle | 35 pts |
 | Entregables | README del producto, `REPORTE_PRODUCTO.md` (6 preguntas), video ≤ 3 min, formulario antes del 8 dic 23:59 | Admisibilidad |
 | Validación con usuarios | Hablar con 2–3 usuarios reales (agricultor, guía, municipalidad) para el pitch | Valor + originalidad |
 
