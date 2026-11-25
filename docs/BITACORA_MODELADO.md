@@ -1,6 +1,6 @@
 # Bitácora de modelado · Equipo SciTeX · Hackathon IA PUCP 2026
 
-Documento de registro de todo lo hecho para la competencia de Kaggle: los datos, la metodología, cada camino probado con su métrica y las decisiones tomadas. Actualizado el **24 de noviembre de 2026, 6:45 p. m.** (Lima).
+Documento de registro de todo lo hecho para la competencia de Kaggle: los datos, la metodología, cada camino probado con su métrica y las decisiones tomadas. Actualizado el **24 de noviembre de 2026, 7:30 p. m.** (Lima).
 
 Documentos relacionados:
 - [`docs/CONTEXTO_EQUIPO.md`](CONTEXTO_EQUIPO.md): guía corta para el equipo, con la regla de decisión y el código de validación.
@@ -272,6 +272,7 @@ Configuración: TPE multivariado, MedianPruner y objetivo = promedio de los cort
 | U‑Net CNN Optuna, 6 semillas | 0.486 | 0.459 | 0.467 | 0.4702 | Diversidad; la mejor en el corte 3 | ✅ |
 | U‑Net 3.ª de Optuna (`opt31`) | 0.489 | 0.462 | 0.460 | 0.4701 | ~+0.0002 | ✅ (marginal) |
 | U‑Net 2.ª de Optuna (`opt45`) | 0.492 | 0.455 | 0.463 | 0.4696 | ~+0.0002 | ✅ (marginal) |
+| U‑Net con atención (transformer en el cuello de botella, 4.5 M parámetros), 3 semillas | 0.489 | 0.450 | 0.460 | 0.4656 | −0.0001 | ❌ |
 | U‑Net con más peso a las horas evaluadas (`eval_weight` = 2) | 0.493 | 0.454 | 0.461 | 0.4691 | −0.0001 | ❌ |
 | U‑Net alineada a la corrida (`run_align`) | 0.485 | 0.459 | 0.461 | 0.4682 | 0.0000 | ❌ |
 | LightGBM de Optuna | 0.482 | 0.435 | 0.430 | 0.4482 | +0.0001 | ⚪ (queda, sin peso) |
@@ -317,6 +318,7 @@ Configuración: TPE multivariado, MedianPruner y objetivo = promedio de los cort
 | Estado inicial del WRF como dato para las demás horas | Cota superior: solo RH mejora 0.04 a las 03–09 UTC, incluso con el dato real | El WRF "olvida" su arranque rápido |
 | Más semillas de las redes actuales | De 3 a 6: +0.0055 la red sola, pero −0.0001 a +0.0003 en el ensamble actual | El ensamble ya promedia muchas redes parecidas |
 | Más LightGBM o AutoGluon | El LightGBM de Optuna aportó +0.0001 | Los árboles sobre las mismas features se equivocan igual |
+| Pseudo‑etiquetas (la red entrena también con las horas de validación, usando como etiqueta el ensamble; peso 0.5, 3 semillas) | Mezcla 80/20 ensamble + red: −0.0008 en el corte 2 y +0.0013 en el corte 3. Mezcla 50/50: −0.0034 y +0.0018 | Resultado mixto: ayuda en el corte más parecido al test, pero no de forma consistente. No pasa la regla |
 | Foundation models (Aurora, Prithvi, Chronos, TabPFN) | No probados | Esperan otras variables o resoluciones, o no aplican al problema |
 | Flips, rotaciones o día del año | No aplicables | Rompen la geografía o extrapolan fuera del train |
 
@@ -368,8 +370,8 @@ Configuración: TPE multivariado, MedianPruner y objetivo = promedio de los cort
 
 | Tarea | Estado |
 |---|---|
-| U‑Net con atención (transformer en el cuello de botella, 4.5 M parámetros), 3 semillas | Corriendo en Kaggle; termina ~7:30 p. m. del 24 nov |
-| Pseudo‑etiquetas: simulación en los cortes 2 y 3, y versión final para el test | Corriendo en Kaggle, en el mismo job |
+| U‑Net con atención, 3 semillas | Terminado: 0.4656 sola y −0.0001 en el ensamble. Descartada |
+| Pseudo‑etiquetas | Terminado: resultado mixto (ver 5.4). Descartado por ahora |
 | Optuna v2 de la red | GPU de Jorge, noche del 24 nov |
 | Reentrenar los modelos finales con `--save-weights` | Pendiente, antes del congelamiento del 3–4 dic |
 | `train/submission_notebook.ipynb` reproducible en Kaggle | Pendiente |
