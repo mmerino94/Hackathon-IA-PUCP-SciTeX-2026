@@ -27,6 +27,7 @@ ap.add_argument("--folds", type=int, nargs="+", default=[0, 1, 2, -1])
 ap.add_argument("--epochs", type=int, default=None)
 ap.add_argument("--no-save", action="store_true")
 ap.add_argument("--save-weights", action="store_true", help="guarda los pesos del ajuste final (para el producto)")
+ap.add_argument("--base", default="", help='"rrr" usa la base MOS + rango reducido (artifacts/mos/Brrr_k*.npy)')
 ap.add_argument("--bag", action="store_true", help="cada semilla entrena con un remuestreo por semanas (bagging por bloques)")
 a = ap.parse_args()
 
@@ -45,7 +46,7 @@ Yf = d.Y.reshape(d.n_tr, P, 4)
 for k in a.folds:
     tr, va = fold_masks(d, k)
     tr_rows = np.where(tr)[0]
-    B = np.load(os.path.join(ARTIFACTS, "mos", f"B_k{k}.npy"))
+    B = np.load(os.path.join(ARTIFACTS, "mos", f"B{a.base}_k{k}.npy"))
     T = Tensors(ctx, B, tr_rows, cfg, dev)
     del B
     rows = OOF[np.isin(OOF, np.where(va)[0])] if k >= 0 else TEST

@@ -1,0 +1,14 @@
+{
+ "mejor": {
+  "K": 244,
+  "lam": 459.70150829879594,
+  "npc": 120,
+  "lags": "c",
+  "modo": "conjunto",
+  "hw": 0,
+  "extra": true
+ },
+ "valor_cortes_1_2": 0.46341673573667624,
+ "referencia_actual": 0.45686321397579127,
+ "n_ensayos": 150
+}
