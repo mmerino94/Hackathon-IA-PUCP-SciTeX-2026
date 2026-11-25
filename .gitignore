@@ -31,3 +31,6 @@ optuna_*.db
 # Motor del producto: coeficientes exportados (derivados del train, permitidos junto a los pesos)
 !motor/
 !motor/*.npz
+
+# Pesos de las redes del producto (322 MB): se distribuyen aparte hasta decidir cómo publicarlos
+motor/redes/

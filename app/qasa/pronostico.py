@@ -42,8 +42,12 @@ def combinar(piezas: dict, redes: dict, pesos: dict, horas: np.ndarray) -> tuple
         return piezas["rrr_opt2"], "base"
     Y = np.zeros_like(piezas["mos_full"], dtype=np.float64)
     for grupo, m in (("general", horas != 0), ("00utc", horas == 0)):
-        for n, w in pesos[grupo].items():
-            Y[m] += todo[n][m] * np.asarray(w)[None, None, :]
+        # Los pesos del JSON están redondeados a 3 decimales: si suman 0.999 o 1.001, con T en Kelvin (~283 K)
+        # aparece un sesgo de ±0.28 °C. Se normalizan para que cada variable sume exactamente 1.
+        W = {n: np.asarray(w, dtype=np.float64) for n, w in pesos[grupo].items()}
+        tot = sum(W.values())
+        for n, w in W.items():
+            Y[m] += todo[n][m] * (w / tot)[None, None, :]
     Y[..., 0] = np.clip(Y[..., 0], 0, 100)
     return Y.astype(np.float32), "ensamble"
 
