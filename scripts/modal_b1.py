@@ -42,6 +42,10 @@ TANDAS = {
           "b1_gfs6_r1": {"gfs": True, "ruido": 1.0, "gfs_lags": [-6, -3, 0, 3, 6]},
           "b1_gfs_r1_b7": {"gfs": True, "ruido": 1.0, "bloque": 7},
           "b1_gfs_r1_s34": {"gfs": True, "ruido": 1.0, "_semillas": [3, 4]}},
+    # tanda 4: el ruido seguía subiendo (1 → 1.5 → 2): buscar el óptimo, también con bloques de 21 km
+    "4": {"b1_gfs_r3": {"gfs": True, "ruido": 3.0}, "b1_gfs_r4": {"gfs": True, "ruido": 4.0},
+          "b1_gfs_r6": {"gfs": True, "ruido": 6.0}, "b1_gfs_r2_b7": {"gfs": True, "ruido": 2.0, "bloque": 7},
+          "b1_gfs_r3_b7": {"gfs": True, "ruido": 3.0, "bloque": 7}},
 }
 
 

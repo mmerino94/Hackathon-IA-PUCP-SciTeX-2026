@@ -407,7 +407,7 @@ Configuración: TPE multivariado, MedianPruner y objetivo = promedio de los cort
 | B1 sencillo: gran escala 5×5 del ensamble → detalle fino con ridge entrenado con el WRF real (25 nov) | Terminado: +0.0036 sobre el liviano encogido y +0.0031 sobre `ens_23_libre` (los 3 cortes, IC90 > 0). Subido como `ens_23_libre_b1`: público **0.50286** |
 | B1 con etapa 2 en red (`scripts/run_b1.py`; U‑Net entrenada con la gran escala real + ruido) | Terminado (25 nov): 3 semillas, sobre base + B1 lineal suma +0.0025–0.0028 (los 3 cortes) |
 | Tandas 1–2 en Modal (10 variantes en paralelo, ~US$4) | Terminado: **dar el GFS (t−3, t, t+3) a la etapa 2 con ruido 1.0** (`b1_gfs_r1`) es lo mejor: base + B1 lineal + `b1_gfs_r1` = **0.5066** en el liviano (+0.0039 sobre la red sin GFS, los 3 cortes) y 0.5020 en `23_libre`. Sin ruido empeora; más ancho o más épocas no ayudan; 21 km rinde algo peor que 15 km. Sumar varias variantes da ≤ +0.0002 |
-| Tanda 3 en Modal (ruido 1.5 y 2, GFS ±6 h, GFS a 21 km, 2 semillas más) | En curso |
+| Tandas 3–4 en Modal (ruido 1.5–6, GFS ±6 h, bloques de 21 km, semillas) | Terminado: el ruido óptimo es **2** (sola, liviano: r1 0.5022 → r1.5 0.5034 → **r2 0.5038** → r3 0.5015 → r4 0.4986 → r6 0.4937). GFS ±6 h y más semillas no suman. Mezcla con **00 UTC aparte** (+0.0008: con pesos globales B1 diluía la precisión de init00) y dos redes de ruido 2 (bloques de 15 y 21 km): **CV 0.5123** (liviano) y **0.5093** (`23_libre`), los 3 cortes |
 | Reentrenar los modelos finales con `--save-weights` | Pendiente, antes del congelamiento del 3–4 dic |
 | `train/submission_notebook.ipynb` reproducible en Kaggle | Pendiente |
 | Producto (65 pts), README, `REPORTE_PRODUCTO.md` y video ≤ 3 min | Pendiente; es lo más urgente |
