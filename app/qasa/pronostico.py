@@ -1,0 +1,61 @@
+"""Qasa · pronóstico de 3 km con el motor de SciTeX.
+
+GFS (Open-Meteo) → piezas base (MOS, rango reducido, init00) → redes (si hay pesos en motor/redes/)
+→ combinación con los pesos del ensamble de la submission final → Y (horas, P, 4) en unidades físicas.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+RAIZ = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(RAIZ / "src"))
+sys.path.insert(0, str(RAIZ / "app"))
+
+from gfs_forecast import get_gfs_forecast  # noqa: E402
+from hackathon.motor import Motor, predecir_redes  # noqa: E402
+
+MOTOR = RAIZ / "motor"
+HISTORIA_H = 30          # las redes miran 24 h hacia atrás; se piden 30 para tener margen
+
+
+def descargar_gfs(horas: int = 78, desde: str | None = None, hasta: str | None = None, cache: str | None = None):
+    """GFS de Open-Meteo. Con `desde`/`hasta` (YYYY-MM-DD) baja fechas pasadas (modo demostración/validación)."""
+    if desde:
+        X, t = get_gfs_forecast(start_date=desde, end_date=hasta or desde)
+    else:
+        X, t = get_gfs_forecast(forecast_hours=horas, past_hours=HISTORIA_H, cache_path=cache, cache_max_age_h=6)
+    return X, pd.to_datetime(pd.Series(t).astype(str), format="%Y%m%d%H").values
+
+
+def combinar(piezas: dict, redes: dict, pesos: dict, horas: np.ndarray) -> tuple[np.ndarray, str]:
+    """Ensamble con los pesos de la submission (general y aparte a las 00 UTC).
+    Si faltan las redes, usa la mejor pieza sin redes (rango reducido) y lo indica."""
+    todo = {**{k: v for k, v in piezas.items() if k != "ctx"}, **redes}
+    nombres = set(pesos["general"]) | set(pesos["00utc"])
+    if not nombres <= set(todo):
+        return piezas["rrr_opt2"], "base"
+    Y = np.zeros_like(piezas["mos_full"], dtype=np.float64)
+    for grupo, m in (("general", horas != 0), ("00utc", horas == 0)):
+        for n, w in pesos[grupo].items():
+            Y[m] += todo[n][m] * np.asarray(w)[None, None, :]
+    Y[..., 0] = np.clip(Y[..., 0], 0, 100)
+    return Y.astype(np.float32), "ensamble"
+
+
+def pronosticar(desde: str | None = None, hasta: str | None = None, cache: str | None = None) -> dict:
+    X, times = descargar_gfs(desde=desde, hasta=hasta, cache=cache)
+    motor = Motor(str(MOTOR))
+    piezas = motor.piezas_base(X, times)
+    redes = {}
+    if (MOTOR / "redes").is_dir():
+        redes = predecir_redes(piezas["ctx"], {"": piezas["mos_full"], "rrr": piezas["rrr_opt2"]}, str(MOTOR / "redes"))
+    pesos = json.load(open(MOTOR / "ensamble.json"))
+    horas = pd.DatetimeIndex(times).hour.values
+    Y, modo = combinar(piezas, redes, pesos, horas)
+    return {"Y": Y, "times": pd.DatetimeIndex(times), "modo": modo, "static": motor.static}
