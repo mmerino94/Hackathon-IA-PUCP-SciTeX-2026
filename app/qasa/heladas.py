@@ -105,9 +105,9 @@ def aviso(zona: str, ns: list[Noche], p: int) -> str:
     """Mensaje corto listo para WhatsApp para la zona (píxel p) y la primera noche del pronóstico."""
     n0 = ns[0]
     niv, accion = nivel(float(n0.p0[p]), float(n0.p3[p]))
-    icono = "❄️" if niv != "Sin aviso" else "✅"
-    txt = (f"{icono} *Qasa · {niv} — {zona}* ({n0.etiqueta}). "
-           f"Probabilidad de helada: {n0.p0[p]:.0%}. Mínima esperada {n0.tmin[p]:.0f} °C hacia las {n0.hora_min[p]}:00. {accion}")
+    txt = (f"*Qasa · {zona} · {niv}* ({n0.etiqueta}). {accion} "
+           f"Probabilidad estimada bajo 0 °C: {n0.p0[p]:.0%}. "
+           f"Mínima prevista: {n0.tmin[p]:.0f} °C, cerca de las {n0.hora_min[p]}:00.")
     if len(ns) > 1:
         txt += " Próximas noches: " + ", ".join(f"{n.p0[p]:.0%}" for n in ns[1:3]) + "."
     return txt
