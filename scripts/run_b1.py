@@ -218,6 +218,7 @@ class Datos:
         self.cin = 4 + S.shape[0] + (self._n_dyn() if (self.viento_dir or self.estab) else 0)
         if self.gfs:   # GFS → estandarizado con train, en las horas gfs_lags
             m_, s_ = Xi[: d.n_tr].mean((0, 1, 2)), Xi[: d.n_tr].std((0, 1, 2)) + 1e-6
+            self.xi_mu, self.xi_sd = m_.astype(np.float32), s_.astype(np.float32)      # se guardan con los pesos (producto)
             self.Xi = torch.tensor(((Xi - m_) / s_).astype(np.float32), device=dev).permute(0, 3, 1, 2).contiguous()
             self.lag = torch.tensor(np.stack([shift_idx(d.times, h, d.n_tr) for h in cfg["gfs_lags"]], 1), device=dev)
             self.cin += 4 * self.lag.shape[1]
@@ -370,7 +371,9 @@ def main():
                     preds[b].append(predecir(D, model, eb["test"], TEST))
             if k < 0 and a.save_weights:
                 torch.save({"state_dict": {n_: v.cpu() for n_, v in model.state_dict().items()}, "cfg": cfg, "seed": s,
-                            "mu": D.mu.cpu(), "sd": D.sd.cpu()}, os.path.join(registry.model_dir(a.name), f"pesos_s{s}.pt"))
+                            "mu": D.mu.cpu(), "sd": D.sd.cpu(), "cin": D.cin, "gdim": int(D.G.shape[1]),
+                            "xi_mu": getattr(D, "xi_mu", None), "xi_sd": getattr(D, "xi_sd", None)},
+                           os.path.join(registry.model_dir(a.name), f"pesos_s{s}.pt"))
             print(f"  corte {k} semilla {s}: {time.time() - t1:.0f}s{msg}", flush=True)
         for b in E1:
             pm = np.mean(preds[b], 0)
@@ -378,6 +381,10 @@ def main():
                 oof[b][mva] = pm; print(f"  corte {k} {b} (promedio de {len(preds[b])} semillas): {score(pm, Yo[mva])[0]:.4f}", flush=True)
             else:
                 test[b] = pm
+    if a.folds == [-1]:   # reentreno final: guarda la predicción del test hecha con estos pesos
+        for b in E1:
+            np.save(os.path.join(registry.model_dir(f"{a.name}_{b}"), "test_final.npy"), test[b].astype(np.float32))
+            print(f"  test final guardado: {a.name}_{b}", flush=True)
     for b in E1:
         if b in test and not np.isnan(oof[b]).any():
             registry.save(d, f"{a.name}_{b}", oof[b], test[b], {"familia": "b1", "cfg": cfg, "semillas": a.seeds, "etapa1": b,

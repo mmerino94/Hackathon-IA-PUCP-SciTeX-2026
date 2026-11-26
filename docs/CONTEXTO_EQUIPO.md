@@ -31,6 +31,7 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 
 | Submission subida (24–25 nov) | CV (nuestra validación) | Público Kaggle |
 |---|---|---|
+| **`ens_final_liviano_b1`** ← **FINAL DEL PRODUCTO**: liviano + B1 armado SOLO con pesos guardados (4 redes de Jorge en `motor/redes/`, redes B1 reentrenadas en Modal en `artifacts/models/fin_*`, mezcla en `artifacts/b1/pesos_final_liviano.json`, B1 lineal en `artifacts/b1/b1_lineal_final.npz`) | 0.5131 | **0.51542** |
 | **`ens_23_libre_gfs_r2x6_..._it_r2_b7_iter`**: lo anterior con 6 semillas por red + B1 iterado (la etapa 1 es la mezcla ya mejorada) | 0.5105 | **0.51599** ← mejor público, **1.º** |
 | `ens_23_libre_gfs_r2_gfs_r2_b7`: `ens_23_libre` + B1 lineal + 2 redes B1 (GFS, ruido 2, bloques de 15 y 21 km), 00 UTC aparte | 0.5093 | 0.51528 |
 | `ens_liviano_enc_gfs_r2_gfs_r2_b7`: lo mismo sobre el liviano encogido (candidata para el producto) | **0.5123** | 0.51452 |

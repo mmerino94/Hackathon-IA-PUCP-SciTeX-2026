@@ -33,7 +33,10 @@ E1 = {("orig", 5): ["etapa1_23_libre.npz", "etapa1_liviano_enc.npz"],
       ("orig", 7): ["etapa1_23_libre_b7.npz", "etapa1_liviano_enc_b7.npz"],
       # B1 iterado: la etapa 1 es la mezcla ya mejorada (base + B1 lineal + r2 + r2_b7)
       ("iter", 5): ["etapa1_iter_23_libre.npz", "etapa1_iter_liviano_enc.npz"],
-      ("iter", 7): ["etapa1_iter_23_libre_b7.npz", "etapa1_iter_liviano_enc_b7.npz"]}
+      ("iter", 7): ["etapa1_iter_23_libre_b7.npz", "etapa1_iter_liviano_enc_b7.npz"],
+      # reentreno final del modelo del producto (liviano): base recalculada con los pesos guardados
+      ("final", 5): ["etapa1_final_liviano_enc.npz"], ("final", 7): ["etapa1_final_liviano_enc_b7.npz"],
+      ("final_iter", 5): ["etapa1_final_iter_liviano_enc.npz"], ("final_iter", 7): ["etapa1_final_iter_liviano_enc_b7.npz"]}
 TANDAS = {
     # tanda 1: afinar la red que ya funciona (base: ancho 32, ruido 0.5, 30 épocas, bloque 5, sin GFS)
     "1": {"b1_r0": {"ruido": 0.0}, "b1_r1": {"ruido": 1.0}, "b1_w64": {"width": 64}, "b1_e60": {"epochs": 60},
@@ -81,18 +84,24 @@ TANDAS = {
           "b1_fis_r15": {"gfs": True, "ruido": 1.5, "viento_dir": True, "solar": True, "estab": True},
           "b1_vdir_b7": {"gfs": True, "ruido": 2.0, "bloque": 7, "viento_dir": True},
           "b1_fis_b7": {"gfs": True, "ruido": 2.0, "bloque": 7, "viento_dir": True, "solar": True, "estab": True}},
+    # reentreno final (todo train, pesos guardados) del modelo del producto: fase 1 (redes de ruido 2) y fase 2 (iteradas)
+    "final1": {"fin_r2": {"gfs": True, "ruido": 2.0, "_etapa1": "final", "_final": True, "_semillas": [0, 1, 2, 3, 4, 5]},
+               "fin_r2_b7": {"gfs": True, "ruido": 2.0, "bloque": 7, "_etapa1": "final", "_final": True, "_semillas": [0, 1, 2, 3, 4, 5]}},
+    "final2": {"fin_it_r2": {"gfs": True, "ruido": 2.0, "_etapa1": "final_iter", "_final": True, "_semillas": [0, 1, 2]},
+               "fin_it_r2_b7": {"gfs": True, "ruido": 2.0, "bloque": 7, "_etapa1": "final_iter", "_final": True, "_semillas": [0, 1, 2]}},
 }
 
 
 @app.function(gpu="A10", timeout=3 * 3600, volumes={f"{REM}/data": datos, f"{REM}/artifacts/models": salidas})
 def correr(nombre: str, cfg: dict, semillas: list[int]):
     cfg = dict(cfg); semillas = cfg.pop("_semillas", semillas); tipo = cfg.pop("_etapa1", "orig")
+    extra = ["--folds", "-1", "--save-weights"] if cfg.pop("_final", False) else []
     e1 = [f"{REM}/artifacts/b1/{f}" for f in E1[(tipo, cfg.get("bloque", 5))]]
     cmd = ["python", f"{REM}/scripts/run_b1.py", "--name", nombre, "--etapa1", *e1, "--cfg", json.dumps(cfg),
-           "--seeds", *map(str, semillas)]
+           "--seeds", *map(str, semillas), *extra]
     r = subprocess.run(cmd, cwd=REM, capture_output=True, text=True)
     salidas.commit()
-    clave = [l for l in r.stdout.splitlines() if "CV oficial" in l or "listo en" in l or "época 01" in l]
+    clave = [l for l in r.stdout.splitlines() if "CV oficial" in l or "listo en" in l or "época 01" in l or "test final" in l]
     return nombre, r.returncode, "\n".join(clave) + (("\n" + r.stderr[-1500:]) if r.returncode else "")
 
 
