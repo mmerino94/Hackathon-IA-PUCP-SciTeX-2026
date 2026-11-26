@@ -1,7 +1,9 @@
 """Qasa · pronóstico de 3 km con el motor de SciTeX.
 
 GFS (Open-Meteo) → piezas base (MOS, rango reducido, init00) → redes (si hay pesos en motor/redes/)
-→ combinación con los pesos del ensamble de la submission final → Y (horas, P, 4) en unidades físicas.
+→ ensamble liviano (motor/ensamble.json) → B1 (si está motor/b1/ completo) → Y (horas, P, 4) en unidades físicas.
+
+modo: "final" (liviano + B1, el modelo de la submission final-2), "ensamble" (sin B1) o "base" (sin redes).
 """
 from __future__ import annotations
 
@@ -18,6 +20,7 @@ sys.path.insert(0, str(RAIZ / "src"))
 sys.path.insert(0, str(RAIZ / "app"))
 
 from gfs_forecast import get_gfs_forecast  # noqa: E402
+from hackathon import b1  # noqa: E402
 from hackathon.motor import Motor, predecir_redes  # noqa: E402
 
 MOTOR = RAIZ / "motor"
@@ -62,4 +65,7 @@ def pronosticar(desde: str | None = None, hasta: str | None = None, cache: str |
     pesos = json.load(open(MOTOR / "ensamble.json"))
     horas = pd.DatetimeIndex(times).hour.values
     Y, modo = combinar(piezas, redes, pesos, horas)
+    if modo == "ensamble" and not b1.faltan(MOTOR / "b1"):
+        Y, _ = b1.MotorB1(MOTOR / "b1").aplicar(Y, X, times, motor.static)
+        modo = "final"
     return {"Y": Y, "times": pd.DatetimeIndex(times), "modo": modo, "static": motor.static}

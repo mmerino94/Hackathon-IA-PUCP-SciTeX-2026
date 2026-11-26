@@ -25,13 +25,13 @@ import time
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import numpy as np
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
 
 from hackathon import registry
+from hackathon.b1_red import B1Net, gfs_3km
 from hackathon.data import ARTIFACTS, NC, NR, OFICIAL, P, REPO, fold_masks, load, oof_rows, shift_idx, test_rows
 from hackathon.metrics import score
-from hackathon.nn import FiLMRes, get_device, metric_loss
+from hackathon.nn import get_device, metric_loss
 
 # bloque: lado del bloque de la gran escala (5 → grilla 14×7 ≈ 15 km; 7 → 10×5 ≈ 21 km)
 # gfs: además de la gran escala, la red ve el GFS interpolado a 3 km en las horas gfs_lags (4 canales por hora)
@@ -66,20 +66,6 @@ CFG = dict(width=32, dropout=0.1, lr=2e-3, wd=1e-4, batch=32, epochs=30, ema=0.9
 def gruesa(A: np.ndarray, br: int = 5) -> np.ndarray:
     """(n, 70, 35, 4) o (n, P, 4) → (n, 70/br, 35/br, 4)"""
     return A.reshape(len(A), NR // br, br, NC // br, br, 4).mean((2, 4))
-
-
-def _interp_idx(g, w):
-    o = np.argsort(g); f = np.interp(w, g[o], np.arange(len(g)))
-    i0 = np.clip(np.floor(f).astype(int), 0, len(g) - 2)
-    return o[i0], o[i0 + 1], (f - i0)
-
-
-def _gfs_3km(d, st):
-    """GFS (n, 17, 13, 4) → bilineal a la grilla de 3 km (n, 70, 35, 4), unidades físicas."""
-    a0, a1, ty = _interp_idx(st["glat"], st["wlat"]); b0, b1, tx = _interp_idx(st["glon"], st["wlon"])
-    X = d.X.astype(np.float32); ty, tx = ty[None, :, None, None], tx[None, None, :, None]
-    return ((1 - ty) * (1 - tx) * X[:, a0][:, :, b0] + (1 - ty) * tx * X[:, a0][:, :, b1]
-            + ty * (1 - tx) * X[:, a1][:, :, b0] + ty * tx * X[:, a1][:, :, b1])
 
 
 def _sx(dem, ndir=16, dists=(2, 5, 10), dx=3000.0):
@@ -138,31 +124,6 @@ def _estab(d, st, dem):
     return np.stack(f, 1), np.sqrt(N2)
 
 
-class B1Net(nn.Module):
-    """U‑Net 72×36 → 36×18 → 18×9 con FiLM por la hora. Entrada: gran escala estandarizada e interpolada a 3 km
-    (4 canales) + relieve (altura y altura relativa al bloque) + lat/lon. Salida: corrección sobre la gran escala."""
-
-    def __init__(self, w: int, dr: float, cin: int = 8, gdim: int = 4):
-        super().__init__()
-        self.g = nn.Sequential(nn.Linear(gdim, 64), nn.GELU(), nn.Linear(64, 64))
-        self.e1, self.e2, self.e3 = FiLMRes(cin, w, 64, dr), FiLMRes(w, 2 * w, 64, dr), FiLMRes(2 * w, 4 * w, 64, dr)
-        self.mid = FiLMRes(4 * w, 4 * w, 64, dr)
-        self.d2, self.d1 = FiLMRes(6 * w, 2 * w, 64, dr), FiLMRes(3 * w, w, 64, dr)
-        self.head = nn.Conv2d(w, 4, 1)
-        nn.init.zeros_(self.head.weight); nn.init.zeros_(self.head.bias)
-
-    def forward(self, x, g):
-        gg = self.g(g)
-        x = F.pad(x, (0, 1, 1, 1))                                     # 70×35 → 72×36
-        e1 = self.e1(x, gg)
-        e2 = self.e2(F.avg_pool2d(e1, 2), gg)
-        e3 = self.e3(F.avg_pool2d(e2, 2), gg)
-        m = self.mid(e3, gg)
-        d2 = self.d2(torch.cat([F.interpolate(m, scale_factor=2, mode="bilinear", align_corners=False), e2], 1), gg)
-        d1 = self.d1(torch.cat([F.interpolate(d2, scale_factor=2, mode="bilinear", align_corners=False), e1], 1), gg)
-        return self.head(d1)[:, :, 1:NR + 1, :NC]
-
-
 class Datos:
     def __init__(self, d, dev, cfg):
         self.dev = dev; br = cfg["bloque"]; self.gfs = cfg["gfs"]
@@ -195,7 +156,7 @@ class Datos:
             G = np.concatenate([G, E], 1)
         self.G = torch.tensor(G, dtype=torch.float32, device=dev)
         self.C = torch.tensor(OFICIAL, dtype=torch.float32, device=dev)
-        Xi = _gfs_3km(d, st) if (self.gfs or self.viento_dir or self.estab) else None
+        Xi = gfs_3km(d.X, st) if (self.gfs or self.viento_dir or self.estab) else None
         if self.viento_dir or self.estab:
             from scipy.ndimage import gaussian_filter, uniform_filter, maximum_filter, minimum_filter
             T_ = lambda a: torch.tensor(np.asarray(a, np.float32), device=dev)
