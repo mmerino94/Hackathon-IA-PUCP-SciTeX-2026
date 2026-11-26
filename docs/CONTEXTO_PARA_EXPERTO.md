@@ -31,7 +31,7 @@ Estado al **25 de noviembre de 2026, 9:30 p. m. (Lima)**. Documento autocontenid
 
 - Orden de variables: RH (%), T (K), U, V (m/s, a 10 m).
 - GFS: fila 0 = norte. WRF y DEM: fila 0 = sur.
-- Dominio: latitud −10.26 a −8.40, longitud −78.03 a −77.10; alturas de ~1,000 a 6,700 m.
+- Dominio: latitud −10.26 a −8.40, longitud −78.03 a −77.10; alturas del DEM de 3 km de 115 a 5,782 m (mediana 3,756 m; los picos reales de ~6,700 m quedan suavizados a esta resolución).
 
 ### 1.2 Métrica
 
