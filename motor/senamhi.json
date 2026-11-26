@@ -1,9 +1,9 @@
 {
  "descripcion": "Corrección de la mínima nocturna con estaciones del SENAMHI (app/qasa/senamhi.py). Solo coeficientes y validación; sin datos originales del SENAMHI.",
- "generado": "2026-11-25 19:45",
+ "generado": "2026-11-25 22:26",
  "motor": {
   "modo": "ensamble",
-  "huella": "46a5c2ddfd893b7c"
+  "huella": "74527e36f873af79"
  },
  "forma": "a + c*tmin + e*hr",
  "noche": "motor: mínima de 03, 06, 09 y 12 UTC y HR media de esas horas; estación: mínima de 00 a 08 h local (horarias) o la MIN del día (diarias)",

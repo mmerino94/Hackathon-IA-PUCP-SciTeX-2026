@@ -88,9 +88,10 @@ def correr(desde: str | None):
     return r["Y"], r["times"], r["modo"], r["static"]
 
 
-@st.cache_data(ttl=600)
-def cargar_senamhi():
-    """Corrección con estaciones del SENAMHI y si corresponde al modelo que está corriendo."""
+@st.cache_data(max_entries=4)
+def cargar_senamhi(firma: tuple):
+    """Corrección con estaciones del SENAMHI y si corresponde al modelo que está corriendo.
+    `firma` (senamhi.firma_motor()) es la clave: si cambia un archivo de motor/, se vuelve a verificar."""
     cfg = senamhi.cargar()
     return cfg, cfg is not None and senamhi.vigente(cfg)
 
@@ -141,7 +142,7 @@ if not ns:
     st.error("No hay noches completas en el periodo descargado.")
     st.stop()
 
-cfg_est, est_ok = cargar_senamhi()
+cfg_est, est_ok = cargar_senamhi(senamhi.firma_motor())
 est, est_motivo = None, ""
 if cfg_est is None:
     est_motivo = "Falta motor/senamhi.json: se genera con scripts/ajustar_senamhi.py."

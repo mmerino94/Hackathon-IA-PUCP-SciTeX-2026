@@ -96,6 +96,30 @@ class TestHuella(unittest.TestCase):
             self.assertTrue(senamhi.vigente({"motor": {"huella": senamhi.huella_motor(d)}}, d))
             self.assertFalse(senamhi.vigente({}, d))
 
+    def test_cambia_si_se_reemplazan_pesos_del_mismo_tamano(self):
+        # Reentrenar la misma red deja un archivo con el mismo nombre y tamaño, pero otros pesos
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "redes" / "red").mkdir(parents=True)
+            pesos = d / "redes" / "red" / "pesos_s0.pt"
+            pesos.write_bytes(b"a" * 10)
+            h0 = senamhi.huella_motor(d)
+            pesos.write_bytes(b"b" * 10)
+            self.assertNotEqual(senamhi.huella_motor(d), h0)
+
+    def test_firma_cambia_con_el_archivo(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            pesos = d / "pesos_s0.pt"
+            pesos.write_bytes(b"a" * 10)
+            os.utime(pesos, ns=(1_000_000_000, 1_000_000_000))
+            f0 = senamhi.firma_motor(d)
+            pesos.write_bytes(b"b" * 10)
+            os.utime(pesos, ns=(2_000_000_000, 2_000_000_000))
+            self.assertNotEqual(senamhi.firma_motor(d), f0)
+            (d / "senamhi.json").write_text("{}")   # la firma sí incluye el JSON de la corrección
+            self.assertEqual(len(senamhi.firma_motor(d)), 2)
+
     def test_no_cambia_con_los_saltos_de_linea(self):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)

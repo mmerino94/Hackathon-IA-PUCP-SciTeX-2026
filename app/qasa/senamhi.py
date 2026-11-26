@@ -44,20 +44,27 @@ def cargar(ruta: Path = RUTA) -> dict | None:
 
 
 def huella_motor(carpeta: Path = MOTOR) -> str:
-    """Identifica la versión del motor: contenido de sus archivos, y nombre y tamaño de los pesos de las redes.
-    Si cambia (B1, otros pesos o modo base sin redes), los coeficientes guardados ya no corresponden."""
+    """Identifica la versión del motor por el contenido de sus archivos, pesos de las redes incluidos
+    (reentrenar una red deja el mismo nombre y tamaño con otros pesos). Si cambia (B1, otros pesos o modo
+    base sin redes), los coeficientes guardados ya no corresponden. Lee ~320 MB con las redes: en la app,
+    cachear con firma_motor()."""
     h = hashlib.sha256()
     for f in sorted(p for p in Path(carpeta).rglob("*") if p.is_file() and p.name not in NO_HUELLA):
-        rel = f.relative_to(carpeta).as_posix()
-        if f.suffix == ".pt":
-            h.update(f"{rel}:{f.stat().st_size}\n".encode())
-        else:
-            datos = f.read_bytes()
-            if f.suffix == ".json":   # git en Windows (autocrlf) puede cambiar los saltos de línea
-                datos = datos.replace(b"\r\n", b"\n")
-            h.update(f"{rel}\n".encode())
-            h.update(datos)
+        h.update(f"{f.relative_to(carpeta).as_posix()}\n".encode())
+        if f.suffix == ".json":   # git en Windows (autocrlf) puede cambiar los saltos de línea
+            h.update(f.read_bytes().replace(b"\r\n", b"\n"))
+            continue
+        with open(f, "rb") as fh:
+            for bloque in iter(lambda: fh.read(1 << 20), b""):
+                h.update(bloque)
     return h.hexdigest()[:16]
+
+
+def firma_motor(carpeta: Path = MOTOR) -> tuple:
+    """Nombre, tamaño y fecha de modificación de cada archivo de motor/ (incluido senamhi.json): barata de
+    calcular, cambia si se reemplaza cualquier archivo. Sirve de clave de caché para no recalcular la huella."""
+    return tuple((p.relative_to(carpeta).as_posix(), s.st_size, s.st_mtime_ns)
+                 for p in sorted(Path(carpeta).rglob("*")) if p.is_file() for s in [p.stat()])
 
 
 def vigente(cfg: dict, carpeta: Path = MOTOR) -> bool:
