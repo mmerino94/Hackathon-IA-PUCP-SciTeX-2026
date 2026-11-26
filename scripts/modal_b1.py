@@ -72,6 +72,15 @@ TANDAS = {
           "b1_gfs_r2_lr1": {"gfs": True, "ruido": 2.0, "lr": 1e-3, "epochs": 40},
           "b1_gfs_r2_s345": {"gfs": True, "ruido": 2.0, "_semillas": [3, 4, 5]},
           "b1_gfs_r2_b7_s345": {"gfs": True, "ruido": 2.0, "bloque": 7, "_semillas": [3, 4, 5]}},
+    # tanda 8: ideas de la literatura (relieve según la dirección del viento, forzamiento solar, estabilidad)
+    "8": {"b1_vdir": {"gfs": True, "ruido": 2.0, "viento_dir": True},
+          "b1_sol": {"gfs": True, "ruido": 2.0, "solar": True},
+          "b1_est": {"gfs": True, "ruido": 2.0, "estab": True},
+          "b1_fis": {"gfs": True, "ruido": 2.0, "viento_dir": True, "solar": True, "estab": True},
+          "b1_vdir_est": {"gfs": True, "ruido": 2.0, "viento_dir": True, "estab": True},
+          "b1_fis_r15": {"gfs": True, "ruido": 1.5, "viento_dir": True, "solar": True, "estab": True},
+          "b1_vdir_b7": {"gfs": True, "ruido": 2.0, "bloque": 7, "viento_dir": True},
+          "b1_fis_b7": {"gfs": True, "ruido": 2.0, "bloque": 7, "viento_dir": True, "solar": True, "estab": True}},
 }
 
 

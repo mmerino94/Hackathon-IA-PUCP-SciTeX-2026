@@ -41,7 +41,16 @@ from hackathon.nn import FiLMRes, get_device, metric_loss
 # refinador: la red recibe el pronóstico COMPLETO de 3 km de la base (no solo su gran escala) y aprende a corregirlo;
 #   se entrena con el WRF real + errores bootstrap a 3 km. Necesita artifacts/b1/base_<base>_{oof,test}.npy
 CFG = dict(width=32, dropout=0.1, lr=2e-3, wd=1e-4, batch=32, epochs=30, ema=0.995, ruido=0.5, bloque=5, gfs=False,
-           gfs_lags=[-3, 0, 3], ruido_tipo="gauss", relieve=False, refinador=False, pesos_var=None)
+           gfs_lags=[-3, 0, 3], ruido_tipo="gauss", relieve=False, refinador=False, pesos_var=None,
+           viento_dir=False, solar=False, estab=False)
+# viento_dir: capas que dependen de la dirección del viento del GFS en cada hora (Wind‑Topo, MicroMet, Winstral):
+#   forzamiento orográfico V·∇z a 3 escalas, pendiente en la dirección del viento, desvío por el terreno, viento
+#   "primera aproximación" rotado y escalado, abrigo/exposición a barlovento (Sx a 6, 15 y 30 km) y viento a lo
+#   largo/a través del eje del valle; más curvatura y eje del valle (fijos)
+# solar: coseno del cenit, insolación, insolación acumulada en el día, horas desde el amanecer y desde la puesta,
+#   declinación (escalares por hora → FiLM)
+# estab: gradiente vertical de T, RH y viento entre celdas del GFS, su dispersión, estabilidad (N²) y tendencia en 3 h
+#   (escalares → FiLM) + número de Froude por píxel
 # pesos_var: pesos de cada variable en la pérdida (p. ej. [0, 0, 1, 1] = especialista en viento)
 
 
@@ -54,6 +63,70 @@ def _interp_idx(g, w):
     o = np.argsort(g); f = np.interp(w, g[o], np.arange(len(g)))
     i0 = np.clip(np.floor(f).astype(int), 0, len(g) - 2)
     return o[i0], o[i0 + 1], (f - i0)
+
+
+def _gfs_3km(d, st):
+    """GFS (n, 17, 13, 4) → bilineal a la grilla de 3 km (n, 70, 35, 4), unidades físicas."""
+    a0, a1, ty = _interp_idx(st["glat"], st["wlat"]); b0, b1, tx = _interp_idx(st["glon"], st["wlon"])
+    X = d.X.astype(np.float32); ty, tx = ty[None, :, None, None], tx[None, None, :, None]
+    return ((1 - ty) * (1 - tx) * X[:, a0][:, :, b0] + (1 - ty) * tx * X[:, a0][:, :, b1]
+            + ty * (1 - tx) * X[:, a1][:, :, b0] + ty * tx * X[:, a1][:, :, b1])
+
+
+def _sx(dem, ndir=16, dists=(2, 5, 10), dx=3000.0):
+    """Ángulo máximo del horizonte hacia la dirección k a 2, 5 y 10 px (Winstral): > 0 = abrigado por terreno más alto."""
+    out = np.zeros((ndir, len(dists), NR, NC), np.float32)
+    rr, cc = np.meshgrid(np.arange(NR), np.arange(NC), indexing="ij")
+    for k in range(ndir):
+        a = 2 * np.pi * k / ndir
+        best = np.full((len(dists), NR, NC), -np.inf)
+        for s_ in range(1, max(dists) + 1):
+            r2 = np.rint(rr + s_ * np.sin(a)).astype(int); c2 = np.rint(cc + s_ * np.cos(a)).astype(int)
+            ok = (r2 >= 0) & (r2 < NR) & (c2 >= 0) & (c2 < NC)
+            ang = np.full((NR, NC), -np.inf); ang[ok] = np.arctan((dem[r2[ok], c2[ok]] - dem[ok]) / (s_ * dx))
+            for j, D_ in enumerate(dists):
+                if s_ <= D_:
+                    best[j] = np.maximum(best[j], ang)
+        best[~np.isfinite(best)] = 0.0
+        out[k] = best
+    return out
+
+
+def _solar(times, lat=-9.3, lon=-77.6):
+    """Escalares solares por hora (cielo despejado, sin relieve)."""
+    doy = times.dayofyear.values; hutc = times.hour.values.astype(float)
+    decl = np.deg2rad(23.44) * np.sin(2 * np.pi * (284 + doy) / 365); phi = np.deg2rad(lat)
+    cosz = lambda h_utc: np.sin(phi) * np.sin(decl) + np.cos(phi) * np.cos(decl) * np.cos(np.deg2rad(15 * (h_utc + lon / 15 - 12)))
+    cz = cosz(hutc); t_sol = (hutc + lon / 15) % 24
+    acc = np.zeros(len(times))
+    for s_ in np.arange(0, 24, 1 / 6):                      # insolación acumulada desde la medianoche solar
+        acc += np.where(s_ <= t_sol, np.clip(cosz(s_ - lon / 15), 0, None), 0) / 6
+    h0 = np.degrees(np.arccos(np.clip(-np.tan(phi) * np.tan(decl), -1, 1))) / 15
+    sale, pone = 12 - h0, 12 + h0
+    desde_sale = np.where((t_sol >= sale) & (t_sol <= pone), t_sol - sale, 0.0)
+    desde_pone = np.where(t_sol > pone, t_sol - pone, np.where(t_sol < sale, t_sol + 24 - pone, 0.0))
+    return np.stack([cz, np.clip(cz, 0, None), acc, desde_sale, desde_pone, np.sin(decl)], 1)
+
+
+def _estab(d, st, dem):
+    """Por hora: pendientes T–z, RH–z y viento–z entre celdas del GFS dentro del dominio (z = DEM medio de la celda),
+    dispersión de T y RH, log N² y tendencia de 3 h del gradiente de T. Devuelve (escalares (n, 7), N (n,))."""
+    gi = np.abs(st["glat"][None, :] - st["wlat"][:, None]).argmin(1); gj = np.abs(st["glon"][None, :] - st["wlon"][:, None]).argmin(1)
+    cel = {}
+    for r in range(NR):
+        for c in range(NC):
+            cel.setdefault((gi[r], gj[c]), []).append(dem[r, c])
+    cells = [(k, np.mean(v)) for k, v in cel.items() if len(v) >= 20]
+    I = np.array([k[0] for k, _ in cells]); J = np.array([k[1] for k, _ in cells]); z = np.array([zz for _, zz in cells]) / 1000.0
+    X = d.X.astype(np.float64); Zc = np.column_stack([np.ones_like(z), z]); pinv = np.linalg.pinv(Zc)
+    f = []
+    for v in (1, 0):
+        vals = X[:, I, J, v]; coef = vals @ pinv.T; f += [coef[:, 1], (vals - coef @ Zc.T).std(1)]
+    ws = np.sqrt(X[:, I, J, 2] ** 2 + X[:, I, J, 3] ** 2); f.append((ws @ pinv.T)[:, 1])
+    dthdz = 9.8 + f[0]                                      # K/km: dθ/dz ≈ dT/dz + g/cp
+    N2 = 9.81 / 290.0 * np.clip(dthdz, 0.5, None) / 1000.0
+    f.append(np.log(N2)); f.append(f[0] - f[0][shift_idx(d.times, -3, d.n_tr)])
+    return np.stack(f, 1), np.sqrt(N2)
 
 
 class B1Net(nn.Module):
@@ -102,18 +175,76 @@ class Datos:
         self.S = torch.tensor(S, dtype=torch.float32, device=dev)[None]
         h = d.times.hour.values
         G = np.stack([np.sin(2 * np.pi * h / 24), np.cos(2 * np.pi * h / 24), np.sin(4 * np.pi * h / 24), np.cos(4 * np.pi * h / 24)], 1)
+        self.viento_dir, self.estab = cfg["viento_dir"], cfg["estab"]
+        extra_g = []
+        if cfg["solar"]:
+            extra_g.append(_solar(d.times))
+        if self.estab:
+            fe, Nb = _estab(d, st, dem); extra_g.append(fe)
+        if extra_g:
+            E = np.concatenate(extra_g, 1); E = (E - E[: d.n_tr].mean(0)) / (E[: d.n_tr].std(0) + 1e-9)
+            G = np.concatenate([G, E], 1)
         self.G = torch.tensor(G, dtype=torch.float32, device=dev)
         self.C = torch.tensor(OFICIAL, dtype=torch.float32, device=dev)
-        self.cin = 4 + S.shape[0]
-        if self.gfs:   # GFS (n, 17, 13, 4) → bilineal a la grilla de 3 km (n, 4, 70, 35), estandarizado con train
-            a0, a1, ty = _interp_idx(st["glat"], st["wlat"]); b0, b1, tx = _interp_idx(st["glon"], st["wlon"])
-            X = d.X.astype(np.float32); ty, tx = ty[None, :, None, None], tx[None, None, :, None]
-            Xi = ((1 - ty) * (1 - tx) * X[:, a0][:, :, b0] + (1 - ty) * tx * X[:, a0][:, :, b1]
-                  + ty * (1 - tx) * X[:, a1][:, :, b0] + ty * tx * X[:, a1][:, :, b1])
+        Xi = _gfs_3km(d, st) if (self.gfs or self.viento_dir or self.estab) else None
+        if self.viento_dir or self.estab:
+            from scipy.ndimage import gaussian_filter, uniform_filter, maximum_filter, minimum_filter
+            T_ = lambda a: torch.tensor(np.asarray(a, np.float32), device=dev)
+            self.UV = T_(Xi[..., 2:4]).permute(0, 3, 1, 2).contiguous()           # viento GFS a 3 km (m/s)
+            grads = []
+            for w_ in (1, 3, 9):
+                zz = dem if w_ == 1 else uniform_filter(dem, size=w_, mode="nearest")
+                gy, gx = np.gradient(zz, 3000.0); grads.append((gx, gy))
+            self.gx = T_(np.stack([g[0] for g in grads])); self.gy = T_(np.stack([g[1] for g in grads]))
+            gx1, gy1 = grads[0]; self.smax = float(np.sqrt(gx1 ** 2 + gy1 ** 2).max())
+            self.pha = T_(np.arctan2(gy1, gx1))
+            lap = gaussian_filter(dem, 1.0, mode="nearest"); lap = np.gradient(np.gradient(lap, axis=0), axis=0) + np.gradient(np.gradient(lap, axis=1), axis=1)
+            Oc = -0.5 * lap / (np.abs(lap).max() + 1e-9)                          # MicroMet: curvatura en [−0.5, 0.5]
+            sm = gaussian_filter(dem, 3.0, mode="nearest"); hy, hx = np.gradient(sm)
+            hxx = np.gradient(hx, axis=1); hyy = np.gradient(hy, axis=0); hxy = np.gradient(hx, axis=0)
+            phv = 0.5 * np.arctan2(2 * hxy, hxx - hyy) + np.pi / 2                 # eje del valle (⊥ a la curvatura máxima)
+            self.Oc, self.phv = T_(Oc), T_(phv)
+            self.Sx = T_(_sx(dem))                                                  # (16, 3, 70, 35)
+            relieve = maximum_filter(dem, size=5, mode="nearest") - minimum_filter(dem, size=5, mode="nearest")
+            self.H = T_(np.clip(relieve, 100.0, None))
+            if self.estab:
+                self.Nb = T_(Nb)
+            if self.viento_dir:
+                capas += [Oc / (Oc.std() + 1e-9), np.cos(2 * phv), np.sin(2 * phv)]
+                S = np.stack(capas); self.S = torch.tensor(S, dtype=torch.float32, device=dev)[None]
+            muestra = torch.as_tensor(np.random.default_rng(0).choice(d.n_tr, 512, replace=False), device=dev)
+            dm = self._dinamicas(muestra, normalizar=False)
+            self.mu_dyn = dm.mean((0, 2, 3), keepdim=True); self.sd_dyn = dm.std((0, 2, 3), keepdim=True) + 1e-6
+        self.cin = 4 + S.shape[0] + (self._n_dyn() if (self.viento_dir or self.estab) else 0)
+        if self.gfs:   # GFS → estandarizado con train, en las horas gfs_lags
             m_, s_ = Xi[: d.n_tr].mean((0, 1, 2)), Xi[: d.n_tr].std((0, 1, 2)) + 1e-6
             self.Xi = torch.tensor(((Xi - m_) / s_).astype(np.float32), device=dev).permute(0, 3, 1, 2).contiguous()
             self.lag = torch.tensor(np.stack([shift_idx(d.times, h, d.n_tr) for h in cfg["gfs_lags"]], 1), device=dev)
             self.cin += 4 * self.lag.shape[1]
+
+    def _n_dyn(self):
+        return (12 if self.viento_dir else 0) + (1 if self.estab else 0)
+
+    def _dinamicas(self, ii, normalizar=True):
+        """Capas que dependen del viento del GFS en la hora de cada fila (B, n_dyn, 70, 35)."""
+        uv = self.UV[ii]; u, v = uv[:, 0], uv[:, 1]; sp = torch.sqrt(u * u + v * v) + 0.1
+        partes = []
+        if self.viento_dir:
+            partes += [u * self.gx[j] + v * self.gy[j] for j in range(3)]           # forzamiento orográfico V·∇z
+            om = 0.5 * (u * self.gx[0] + v * self.gy[0]) / sp / self.smax           # pendiente en la dirección del viento
+            phw = torch.atan2(v, u); tdef = -0.5 * om * torch.sin(2 * (self.pha - phw))
+            W = 1 + 0.5 * om + 0.5 * self.Oc
+            partes += [om, tdef, W * (u * torch.cos(tdef) - v * torch.sin(tdef)), W * (u * torch.sin(tdef) + v * torch.cos(tdef))]
+            k = torch.remainder(torch.round(torch.remainder(torch.atan2(-v, -u), 2 * np.pi) / (2 * np.pi / 16)), 16).long()
+            src = self.Sx.unsqueeze(0).expand(len(u), -1, -1, -1, -1)
+            sx = torch.gather(src, 1, k[:, None, None].expand(-1, 1, 3, -1, -1)).squeeze(1)
+            partes += [sx[:, j] for j in range(3)]
+            partes += [u * torch.cos(self.phv) + v * torch.sin(self.phv), -u * torch.sin(self.phv) + v * torch.cos(self.phv)]
+        if self.estab:
+            fr = sp / (self.Nb[ii][:, None, None] * self.H[None])
+            partes.append(torch.clamp(torch.log(fr), -4, 4))
+        out = torch.stack(partes, 1)
+        return (out - self.mu_dyn) / self.sd_dyn if normalizar else out
 
     def entrada(self, cg, ii):
         """cg: (B, 4, gr, gc) gran escala física, o (B, 4, 70, 35) campo completo (refinador); ii: filas globales
@@ -126,6 +257,8 @@ class Datos:
         partes = [z, self.S.expand(len(cg), -1, -1, -1)]
         if self.gfs:
             partes += [self.Xi[self.lag[ii, j]] for j in range(self.lag.shape[1])]
+        if self.viento_dir or self.estab:
+            partes.append(self._dinamicas(ii))
         return torch.cat(partes, 1), base
 
     def fisico(self, out, base):
@@ -134,7 +267,7 @@ class Datos:
 
 def entrenar(D: Datos, cfg, filas, err_sd, pool, seed, verbose):
     torch.manual_seed(seed); np.random.seed(seed)
-    model = B1Net(cfg["width"], cfg["dropout"], cin=D.cin).to(D.dev)
+    model = B1Net(cfg["width"], cfg["dropout"], cin=D.cin, gdim=D.G.shape[1]).to(D.dev)
     ema = copy.deepcopy(model).eval()
     for p_ in ema.parameters():
         p_.requires_grad_(False)
