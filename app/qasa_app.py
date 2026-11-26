@@ -137,6 +137,9 @@ st.markdown(f'<div class="qasa-status">{actualizado} · {len(times)} horas dispo
 if modo == "base":
     st.markdown('<div class="qasa-note">Modo base activo: predicción sin las redes del ensamble final.</div>',
                 unsafe_allow_html=True)
+elif modo == "ensamble":
+    st.markdown('<div class="qasa-note">Modo sin B1 activo: predicción sin la segunda etapa del modelo final.</div>',
+                unsafe_allow_html=True)
 
 if not ns:
     st.error("No hay noches completas en el periodo descargado.")

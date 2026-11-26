@@ -34,3 +34,8 @@ optuna_*.db
 
 # Pesos de las redes del producto (322 MB): se distribuyen aparte hasta decidir cómo publicarlos
 motor/redes/
+
+# B1 del modelo del producto: la mezcla y el B1 lineal van en git; sus redes (etapa 1 y B1, 70 MB) aparte, como motor/redes/
+!motor/b1/*.npz
+motor/b1/redes/
+motor/b1/etapa1/

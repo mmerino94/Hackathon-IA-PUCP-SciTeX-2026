@@ -1,7 +1,10 @@
 """Qasa · pronóstico de 3 km con el motor de SciTeX.
 
 GFS (Open-Meteo) → piezas base (MOS, rango reducido, init00) → redes (si hay pesos en motor/redes/)
-→ combinación con los pesos del ensamble de la submission final → Y (horas, P, 4) en unidades físicas.
+→ ensamble liviano (motor/ensamble.json) → B1 (si está motor/b1/ completo) → Y (horas, P, 4) en unidades físicas.
+
+modo: "final" (liviano + etapa 1 profunda + B1: el modelo A' de la submission ens_etapa1dp_simple),
+"ensamble" (sin B1) o "base" (sin redes).
 """
 from __future__ import annotations
 
@@ -18,13 +21,16 @@ sys.path.insert(0, str(RAIZ / "src"))
 sys.path.insert(0, str(RAIZ / "app"))
 
 from gfs_forecast import get_gfs_forecast  # noqa: E402
+from hackathon import b1  # noqa: E402
 from hackathon.motor import Motor, predecir_redes  # noqa: E402
 
 MOTOR = RAIZ / "motor"
 HISTORIA_H = 30          # las redes miran 24 h hacia atrás; se piden 30 para tener margen
+HORIZONTE_H = 78        # horas de pronóstico que muestra la app
+EXTRA_H = 6             # la etapa 1 de B1 mira el GFS hasta 6 h después de cada hora: se piden y no se muestran
 
 
-def descargar_gfs(horas: int = 78, desde: str | None = None, hasta: str | None = None, cache: str | None = None):
+def descargar_gfs(horas: int = HORIZONTE_H, desde: str | None = None, hasta: str | None = None, cache: str | None = None):
     """GFS de Open-Meteo. Con `desde`/`hasta` (YYYY-MM-DD) baja fechas pasadas (modo demostración/validación)."""
     if desde:
         X, t = get_gfs_forecast(start_date=desde, end_date=hasta or desde)
@@ -53,7 +59,7 @@ def combinar(piezas: dict, redes: dict, pesos: dict, horas: np.ndarray) -> tuple
 
 
 def pronosticar(desde: str | None = None, hasta: str | None = None, cache: str | None = None) -> dict:
-    X, times = descargar_gfs(desde=desde, hasta=hasta, cache=cache)
+    X, times = descargar_gfs(horas=HORIZONTE_H + EXTRA_H, desde=desde, hasta=hasta, cache=cache)
     motor = Motor(str(MOTOR))
     piezas = motor.piezas_base(X, times)
     redes = {}
@@ -62,4 +68,9 @@ def pronosticar(desde: str | None = None, hasta: str | None = None, cache: str |
     pesos = json.load(open(MOTOR / "ensamble.json"))
     horas = pd.DatetimeIndex(times).hour.values
     Y, modo = combinar(piezas, redes, pesos, horas)
-    return {"Y": Y, "times": pd.DatetimeIndex(times), "modo": modo, "static": motor.static}
+    if modo == "ensamble" and not b1.faltan(MOTOR / "b1"):
+        Y, _ = b1.MotorB1(MOTOR / "b1").aplicar(Y, X, times, motor.static)
+        modo = "final"
+    # Pronóstico actual: las EXTRA_H horas del final solo dan contexto (una caché vieja puede no traerlas)
+    n = len(times) if desde else min(len(times), HISTORIA_H + HORIZONTE_H)
+    return {"Y": Y[:n], "times": pd.DatetimeIndex(times)[:n], "modo": modo, "static": motor.static}

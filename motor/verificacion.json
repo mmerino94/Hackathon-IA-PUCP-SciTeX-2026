@@ -54,5 +54,38 @@
    0.0,
    0.0
   ]
+ },
+ "b1": {
+  "modelo": "A' (etapa 1 profunda + B1): ens_etapa1dp_simple, p\u00fablico 0.51938",
+  "cv_honesto": 0.5179,
+  "vs_submission": {
+   "archivo": "ens_etapa1dp_simple.csv",
+   "filas": 646800,
+   "RH": {
+    "max_abs": 0.001,
+    "media_abs": 9.69834296977955e-06,
+    "sobre_0.002": 0,
+    "rmse_rel": 3.6352524446525957e-06
+   },
+   "T": {
+    "max_abs": 0.001,
+    "media_abs": 2.631228530111493e-05,
+    "sobre_0.002": 0,
+    "rmse_rel": 6.667397654608354e-05
+   },
+   "U": {
+    "max_abs": 0.001,
+    "media_abs": 9.623889023063238e-07,
+    "sobre_0.002": 0,
+    "rmse_rel": 1.1289346909411926e-05
+   },
+   "V": {
+    "max_abs": 0.001,
+    "media_abs": 1.0923184804228175e-06,
+    "sobre_0.002": 0,
+    "rmse_rel": 1.5543285546450685e-05
+   }
+  },
+  "minutos": 0.7
  }
 }
