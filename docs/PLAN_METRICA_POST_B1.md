@@ -72,3 +72,26 @@ El error crece al alejarse del reinicio del WRF (00 UTC). El peor momento es la 
 ---
 
 Referencia: Bishop, C. M. (1995). Training with noise is equivalent to Tikhonov regularization. *Neural Computation*, 7(1), 108–116.
+
+---
+
+## 6. Literatura revisada (25 nov, noche) y qué aplicar
+
+Dos revisiones en paralelo: una sobre métodos estructurales (emuladores de modelos regionales, cambio de distribución) y otra sobre viento y temperatura en montaña. Citas verificadas; las marcadas con (r) solo se verificaron por el resumen. Los tamaños de efecto de abajo son estimaciones nuestras, no resultados de los papers.
+
+| Prioridad | Idea | Evidencia | Por qué aquí | Efecto esperado |
+|---|---|---|---|---|
+| **1** | **Relieve que depende de la dirección del viento del GFS**: exposición/abrigo a barlovento (Sx a 6, 15 y 30 km), pendiente en la dirección del viento, desvío por el terreno (θd), viento "primera aproximación" rotado y escalado (MicroMet), proyección del viento sobre el eje del valle | Wind‑Topo: MAE 1.77 → 1.21 m/s contra COSMO‑1 (Dujardin y Lehning, 2022) (r); CNN que emula WRF 9 → 1 km: MAE 1.02 → 0.69 m/s (Dupuy et al., 2023); DEVINE mejorado (Helbig et al., 2026, preprint) | Nuestro relieve estático no sumó: falta la **interacción** dirección × terreno, que con 130 días la red no aprende sola. El viento es el 63 % de la pérdida | +0.001 a +0.004 (confianza media) |
+| **2** | **Forzamiento térmico y solar**: posición del sol, insolación acumulada desde el amanecer, horas desde la puesta | Circulación valle‑montaña térmica en la cuenca del Santa (Rosales et al., 2022); las CNN reproducen flujos térmicos solo si tienen un forzante explícito (Helbig et al., 2026) | Ataca la hora peor (21 UTC = 4 p. m.). La declinación solar del test (jul–ago) ya está cubierta por mayo–junio | +0.0005 a +0.002 (baja–media) |
+| **3** | **Estabilidad y gradiente vertical desde el GFS**: pendiente T–altura y RH–altura entre celdas, contraste cresta–valle, número de Froude | Selección de predictores de vientos de valle (Dupuy et al., 2019) (r); gradientes que cambian con la estación y la hora (Minder et al., 2010) (r); Cordillera Blanca (Hofer et al., 2010, 2015) (r) | T en valles es nuestro punto débil; la estabilidad cambia en la época seca | +0.0005 a +0.002 (baja–media) |
+| **4** | **Manejo del cambio de estación**: pesos por semejanza al test (razón de densidades suavizada w^λ) para los pesos del ensamble y del entrenamiento, y CV ponderada para elegir | Shimodaira (2000); Sugiyama et al. (2007): la CV normal tiene sesgo bajo cambio de distribución; Yamada et al. (2013) para AUC ~1 | La AUC train/test es 0.996. Podría ayudar sobre todo en el privado, pero la CV de mayo–junio no lo puede confirmar | Incierto; solo como prueba en el público |
+| 5 | Nivel de ruido como entrada de la etapa 2 (estilo FFDNet; Zhang et al., 2018), elegido por hora | El ruido óptimo global fue 2×; probablemente no es el mismo a las 03 que a las 21 UTC | — | +0.0005 a +0.002 (baja) |
+
+**No hacer** (con evidencia):
+- forzar que el promedio de los bloques coincida con la etapa 1 (Harder et al., 2023: en WRF real casi no cambia y con entradas inconsistentes empeora ~23 %);
+- pérdidas espectrales (afilan pero suben el RMSE);
+- predecir rapidez y dirección por separado;
+- penalidades de conservación de masa;
+- emuladores autorregresivos tipo StormCast (necesitan muchos más datos).
+
+Referencias completas en la síntesis del 25 nov (Dujardin y Lehning 2022, doi:10.1002/qj.4265; Dupuy et al. 2023, doi:10.5194/npg-30-553-2023; Helbig et al. 2026, doi:10.5194/egusphere-2026-5871; Liston y Elder 2006, doi:10.1175/JHM486.1; Rosales et al. 2022, doi:10.3390/atmos13020344; Shimodaira 2000, doi:10.1016/S0378-3758(00)00115-4; Sugiyama et al. 2007, JMLR 8; Yamada et al. 2013, doi:10.1162/NECO_a_00442; Harder et al. 2023, JMLR 24; Zhang et al. 2018, doi:10.1109/TIP.2018.2839891; Minder et al. 2010, doi:10.1029/2009JD013493; Hofer et al. 2015, doi:10.5194/gmd-8-579-2015).
