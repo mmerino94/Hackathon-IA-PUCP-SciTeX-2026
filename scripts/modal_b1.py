@@ -105,6 +105,7 @@ TANDAS = {
 def cpu(script: str):
     """Corre un script de análisis (CPU) con los datos y los modelos del volumen; devuelve su salida."""
     r = subprocess.run(["python", f"{REM}/scripts/{script}"], cwd=REM, capture_output=True, text=True)
+    salidas.commit()
     return r.stdout[-20000:] + (("\n" + r.stderr[-3000:]) if r.returncode else "")
 
 
