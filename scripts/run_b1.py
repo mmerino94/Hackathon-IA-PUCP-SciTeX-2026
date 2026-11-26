@@ -41,7 +41,8 @@ from hackathon.nn import FiLMRes, get_device, metric_loss
 # refinador: la red recibe el pronóstico COMPLETO de 3 km de la base (no solo su gran escala) y aprende a corregirlo;
 #   se entrena con el WRF real + errores bootstrap a 3 km. Necesita artifacts/b1/base_<base>_{oof,test}.npy
 CFG = dict(width=32, dropout=0.1, lr=2e-3, wd=1e-4, batch=32, epochs=30, ema=0.995, ruido=0.5, bloque=5, gfs=False,
-           gfs_lags=[-3, 0, 3], ruido_tipo="gauss", relieve=False, refinador=False)
+           gfs_lags=[-3, 0, 3], ruido_tipo="gauss", relieve=False, refinador=False, pesos_var=None)
+# pesos_var: pesos de cada variable en la pérdida (p. ej. [0, 0, 1, 1] = especialista en viento)
 
 
 def gruesa(A: np.ndarray, br: int = 5) -> np.ndarray:
@@ -154,7 +155,12 @@ def entrenar(D: Datos, cfg, filas, err_sd, pool, seed, verbose):
                     cg = cg + cfg["ruido"] * err_sd * torch.randn_like(cg)
             x, base = D.entrada(cg, ii)
             pred = D.fisico(model(x, D.G[ii]), base)
-            loss = metric_loss(pred, D.Y[ii], D.C)
+            if cfg["pesos_var"] is None:
+                loss = metric_loss(pred, D.Y[ii], D.C)
+            else:
+                pv = torch.tensor(cfg["pesos_var"], dtype=torch.float32, device=D.dev)
+                terms = torch.sqrt(((pred - D.Y[ii]) ** 2).mean(dim=(0, 2, 3)) + 1e-8) / D.C.view(-1)
+                loss = (terms * pv).sum() / pv.sum()
             opt.zero_grad(set_to_none=True); loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step(); sched.step(); step += 1

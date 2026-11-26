@@ -29,7 +29,11 @@ datos = modal.Volume.from_name("scitex-datos", create_if_missing=True)
 salidas = modal.Volume.from_name("scitex-salidas", create_if_missing=True)
 app = modal.App("scitex-b1", image=imagen)
 
-E1 = {5: ["etapa1_23_libre.npz", "etapa1_liviano_enc.npz"], 7: ["etapa1_23_libre_b7.npz", "etapa1_liviano_enc_b7.npz"]}
+E1 = {("orig", 5): ["etapa1_23_libre.npz", "etapa1_liviano_enc.npz"],
+      ("orig", 7): ["etapa1_23_libre_b7.npz", "etapa1_liviano_enc_b7.npz"],
+      # B1 iterado: la etapa 1 es la mezcla ya mejorada (base + B1 lineal + r2 + r2_b7)
+      ("iter", 5): ["etapa1_iter_23_libre.npz", "etapa1_iter_liviano_enc.npz"],
+      ("iter", 7): ["etapa1_iter_23_libre_b7.npz", "etapa1_iter_liviano_enc_b7.npz"]}
 TANDAS = {
     # tanda 1: afinar la red que ya funciona (base: ancho 32, ruido 0.5, 30 épocas, bloque 5, sin GFS)
     "1": {"b1_r0": {"ruido": 0.0}, "b1_r1": {"ruido": 1.0}, "b1_w64": {"width": 64}, "b1_e60": {"epochs": 60},
@@ -58,13 +62,23 @@ TANDAS = {
           "b1_ref_r1": {"gfs": True, "refinador": True, "ruido_tipo": "bootstrap", "ruido": 1.0},
           "b1_ref_r15": {"gfs": True, "refinador": True, "ruido_tipo": "bootstrap", "ruido": 1.5},
           "b1_ref_r1_rel": {"gfs": True, "refinador": True, "ruido_tipo": "bootstrap", "ruido": 1.0, "relieve": True}},
+    # tanda 7: B1 iterado, especialista en viento, ajuste fino alrededor del óptimo y más semillas
+    "7": {"b1_it_r2": {"gfs": True, "ruido": 2.0, "_etapa1": "iter"},
+          "b1_it_r2_b7": {"gfs": True, "ruido": 2.0, "bloque": 7, "_etapa1": "iter"},
+          "b1_viento_r2": {"gfs": True, "ruido": 2.0, "pesos_var": [0, 0, 1, 1]},
+          "b1_viento_r2_b7": {"gfs": True, "ruido": 2.0, "bloque": 7, "pesos_var": [0, 0, 1, 1]},
+          "b1_gfs_r175": {"gfs": True, "ruido": 1.75}, "b1_gfs_r25": {"gfs": True, "ruido": 2.5},
+          "b1_gfs_r2_d2": {"gfs": True, "ruido": 2.0, "dropout": 0.2},
+          "b1_gfs_r2_lr1": {"gfs": True, "ruido": 2.0, "lr": 1e-3, "epochs": 40},
+          "b1_gfs_r2_s345": {"gfs": True, "ruido": 2.0, "_semillas": [3, 4, 5]},
+          "b1_gfs_r2_b7_s345": {"gfs": True, "ruido": 2.0, "bloque": 7, "_semillas": [3, 4, 5]}},
 }
 
 
 @app.function(gpu="A10", timeout=3 * 3600, volumes={f"{REM}/data": datos, f"{REM}/artifacts/models": salidas})
 def correr(nombre: str, cfg: dict, semillas: list[int]):
-    cfg = dict(cfg); semillas = cfg.pop("_semillas", semillas)
-    e1 = [f"{REM}/artifacts/b1/{f}" for f in E1[cfg.get("bloque", 5)]]
+    cfg = dict(cfg); semillas = cfg.pop("_semillas", semillas); tipo = cfg.pop("_etapa1", "orig")
+    e1 = [f"{REM}/artifacts/b1/{f}" for f in E1[(tipo, cfg.get("bloque", 5))]]
     cmd = ["python", f"{REM}/scripts/run_b1.py", "--name", nombre, "--etapa1", *e1, "--cfg", json.dumps(cfg),
            "--seeds", *map(str, semillas)]
     r = subprocess.run(cmd, cwd=REM, capture_output=True, text=True)

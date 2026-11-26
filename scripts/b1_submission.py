@@ -27,6 +27,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--base", required=True)
 ap.add_argument("--red", required=True, nargs="+")
 ap.add_argument("--lam", type=float, default=100.0)
+ap.add_argument("--guardar", action="store_true", help="guarda OOF honesto y test de la mezcla (etapa 1 de un B1 iterado)")
 a = ap.parse_args()
 etiqueta = "_".join(r.replace("b1_", "") for r in a.red)
 
@@ -90,3 +91,11 @@ assert len(out) == 646800 and out[VARS].notna().all().all()
 dest = os.path.join(REPO, "submissions", f"ens_{a.base}_{etiqueta}.csv")
 out.to_csv(dest, index=False)
 print("ok", dest)
+if a.guardar:   # etapa 1 para un B1 iterado: gran escala de la mezcla (5×5 y 7×7) + campo completo
+    def g_(A, br):
+        return A.astype(np.float64).reshape(len(A), 70 // br, br, 35 // br, br, 4).mean((2, 4)).astype(np.float32)
+    nom = f"iter_{a.base}"
+    np.save(os.path.join(ARTIFACTS, "b1", f"base_{nom}_oof.npy"), hon); np.save(os.path.join(ARTIFACTS, "b1", f"base_{nom}_test.npy"), te)
+    np.savez(os.path.join(ARTIFACTS, "b1", f"etapa1_{nom}.npz"), oof=g_(hon, 5), test=g_(te, 5))
+    np.savez(os.path.join(ARTIFACTS, "b1", f"etapa1_{nom}_b7.npz"), oof=g_(hon, 7), test=g_(te, 7))
+    print("etapa 1 iterada guardada:", nom)
