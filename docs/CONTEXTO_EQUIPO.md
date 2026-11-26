@@ -31,6 +31,7 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 
 | Submission subida (24–25 nov) | CV (nuestra validación) | Público Kaggle |
 |---|---|---|
+| `ens_23_libre_nivel`: 23 libre con la red B1 de nivel de ruido como entrada (propuesta de los expertos) en lugar de r2 | 0.5110 | 0.51475 |
 | `ens_mega_liviano_enc`: 15 de 202 piezas elegidas por CV honesto (26 nov) | 0.5137 (en muestra 0.5150) | 0.51527 |
 | `ens_mega_muestra`: las 202 piezas con pesos libres por hora ("sin honestidad") | en muestra 0.5206 | 0.51451 |
 | **`ens_final_liviano_b1`** ← **FINAL DEL PRODUCTO**: liviano + B1 armado SOLO con pesos guardados (4 redes de Jorge en `motor/redes/`, redes B1 reentrenadas en Modal en `artifacts/models/fin_*`, mezcla en `artifacts/b1/pesos_final_liviano.json`, B1 lineal en `artifacts/b1/b1_lineal_final.npz`) | 0.5131 | **0.51542** |
