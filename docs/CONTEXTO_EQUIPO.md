@@ -34,7 +34,7 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 | `ens_23_libre_nivel`: 23 libre con la red B1 de nivel de ruido como entrada (propuesta de los expertos) en lugar de r2 | 0.5110 | 0.51475 |
 | `ens_mega_liviano_enc`: 15 de 202 piezas elegidas por CV honesto (26 nov) | 0.5137 (en muestra 0.5150) | 0.51527 |
 | `ens_mega_muestra`: las 202 piezas con pesos libres por hora ("sin honestidad") | en muestra 0.5206 | 0.51451 |
-| **`ens_final_liviano_b1`** ← **FINAL DEL PRODUCTO**: liviano + B1 armado SOLO con pesos guardados (4 redes de Jorge en `motor/redes/`; redes B1 reentrenadas en Modal en `motor/b1/redes/`, mezcla en `motor/b1/mezcla.json` y B1 lineal en `motor/b1/lineal.npz`, armados con `scripts/exportar_b1.py`) | 0.5131 | **0.51542** |
+| **`ens_final_liviano_b1`** ← **FINAL DEL PRODUCTO**: liviano + B1 armado SOLO con pesos guardados (4 redes de Jorge en `motor/redes/`, redes B1 reentrenadas en Modal en `artifacts/models/fin_*`, mezcla en `artifacts/b1/pesos_final_liviano.json`, B1 lineal en `artifacts/b1/b1_lineal_final.npz`) | 0.5131 | **0.51542** |
 | **`ens_23_libre_gfs_r2x6_..._it_r2_b7_iter`**: lo anterior con 6 semillas por red + B1 iterado (la etapa 1 es la mezcla ya mejorada) | 0.5105 | **0.51599** ← mejor público, **1.º** |
 | `ens_23_libre_gfs_r2_gfs_r2_b7`: `ens_23_libre` + B1 lineal + 2 redes B1 (GFS, ruido 2, bloques de 15 y 21 km), 00 UTC aparte | 0.5093 | 0.51528 |
 | `ens_liviano_enc_gfs_r2_gfs_r2_b7`: lo mismo sobre el liviano encogido (candidata para el producto) | **0.5123** | 0.51452 |

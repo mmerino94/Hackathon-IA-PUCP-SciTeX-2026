@@ -1,4 +1,4 @@
-"""Pruebas del B1 en el motor del producto (src/hackathon/b1.py y b1_red.py), con datos sintéticos.
+"""Pruebas del B1 en el motor del producto (src/hackathon/b1.py, b1_red.py y etapa1_red.py), con datos sintéticos.
 Las de la red necesitan torch y se saltan sin él (el CI solo instala numpy y pandas).
 
     python -m unittest discover -s tests -v
@@ -71,12 +71,12 @@ class TestLineal(unittest.TestCase):
         horas, horas_b = np.arange(30) % 24, np.array([0, 3, 7, 12, 21, 23])
         coef = b1.ajustar_lineal(Y, horas)
         ref = _ridge_pred(_ridge_fit(Y, np.eye(24)[horas]), base, np.eye(24)[horas_b])
-        np.testing.assert_allclose(b1.lineal(coef, base, horas_b), ref, rtol=0, atol=1e-4)
+        np.testing.assert_allclose(b1.lineal(coef, b1.gruesa(base, 5), horas_b), ref, rtol=0, atol=1e-4)
 
     def test_acota_la_humedad(self):
         coef = {"mu": np.zeros(14 * 7 * 4), "sd": np.ones(14 * 7 * 4), "W": np.zeros((14 * 7 * 4 + 24, P * 4)),
                 "ym": np.tile([130.0, 280.0, 1.0, -1.0], P)}
-        out = b1.lineal(coef, campo(2), np.array([0, 5]))
+        out = b1.lineal(coef, b1.gruesa(campo(2), 5), np.array([0, 5]))
         np.testing.assert_allclose(out[..., 0], 100)
         np.testing.assert_allclose(out[..., 1], 280)
 
@@ -91,29 +91,34 @@ class TestMezcla(unittest.TestCase):
         np.testing.assert_array_equal(out[1:], esp)
         self.assertEqual(out.dtype, np.float32)
 
-    def test_recupera_los_pesos_de_una_mezcla(self):
-        # La gran escala de una mezcla es la mezcla de las grandes escalas: los pesos se recuperan de la gran escala
-        pz = [campo(8, s) for s in range(4)]
-        horas = np.array([0, 3, 6, 0, 9, 12, 15, 18])
-        verdad = {"00utc": {"a": [0.6, 1.0, 0.0, 0.3], "b": [0.4, 0.0, 0.5, 0.0], "c": [0.0, 0.0, 0.5, 0.2], "d": [0.0, 0.0, 0.0, 0.5]},
-                  "resto": {"a": [0.1, 0.2, 0.0, 0.0], "b": [0.0, 0.3, 0.7, 0.25], "c": [0.9, 0.5, 0.0, 0.25], "d": [0.0, 0.0, 0.3, 0.5]}}
-        nombres = ["a", "b", "c", "d"]
-        mezcla = b1.mezclar(pz, verdad, nombres, horas)
-        pesos, res = b1.recuperar_pesos([[b1.gruesa(p, br) for p in pz] for br in (5, 7)],
-                                        [b1.gruesa(mezcla, br) for br in (5, 7)], horas, nombres)
-        for g in verdad:
-            for n in nombres:
-                np.testing.assert_allclose(pesos[g][n], verdad[g][n], atol=1e-5)
-            self.assertLess(max(res[g]), 1e-3)
+    def test_mezcla_de_etapa1_como_b1_final_dp(self):
+        # mix = w_base · g_(base) + w_red · red, en float64 y con la humedad acotada (scripts/b1_final_dp.py)
+        base = campo(4, 5)
+        red = {5: b1.gruesa(campo(4, 6), 5), 7: b1.gruesa(campo(4, 7), 7)}
+        red[5][0, 0, 0, 0] = 400.0                                   # fuerza una humedad fuera de rango
+        pesos = {"b5": {"base": [0.3, 0.4, 0.5, 0.6], "red": [0.7, 0.6, 0.5, 0.4]},
+                 "b7": {"base": [0.2, 0.5, 0.5, 0.4], "red": [0.8, 0.5, 0.5, 0.6]}}
+        mix = b1.mezclar_etapa1(base, red, pesos)
+        for br in (5, 7):
+            g = base.astype(np.float64).reshape(4, 70 // br, br, 35 // br, br, 4).mean((2, 4))
+            esp = np.asarray(pesos[f"b{br}"]["base"]) * g + np.asarray(pesos[f"b{br}"]["red"]) * red[br]
+            esp[..., 0] = np.clip(esp[..., 0], 0, 100)
+            np.testing.assert_array_equal(mix[br], esp)
+            self.assertEqual(mix[br].dtype, np.float64)
+        self.assertEqual(mix[5][0, 0, 0, 0], 100.0)
 
 
 class TestArchivos(unittest.TestCase):
     def test_faltan(self):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
-            self.assertEqual(len(b1.faltan(d)), 2 + len(b1.REDES))
+            self.assertEqual(len(b1.faltan(d)), 4 + len(b1.REDES))
             (d / "mezcla.json").write_text("{}")
             np.savez(d / "lineal.npz", W=np.zeros(1))
+            (d / "etapa1").mkdir()
+            np.savez(d / "etapa1" / "etapa1_dp_normalizacion.npz", x_mu=np.zeros(4))
+            self.assertEqual(b1.faltan(d), ["etapa1/etapa1_dp_pesos_s*.pt"] + [f"redes/{n}/pesos_s*.pt" for n in b1.REDES])
+            (d / "etapa1" / "etapa1_dp_pesos_s0.pt").write_bytes(b"x")
             for n in b1.REDES:
                 (d / "redes" / n).mkdir(parents=True)
                 (d / "redes" / n / "pesos_s0.pt").write_bytes(b"x")
@@ -159,6 +164,38 @@ class TestRed(unittest.TestCase):
             X, t, st = self.datos()
             with self.assertRaises(ValueError):
                 predecir_red(d, b1.gruesa(campo(5), 5), X, t, st, dev=torch.device("cpu"))
+
+
+@unittest.skipIf(torch is None, "sin torch")
+class TestEtapa1(unittest.TestCase):
+    def test_red_sin_entrenar_devuelve_el_gfs_proyectado(self):
+        # La cabeza arranca en cero: la red devuelve el GFS proyectado a cada gran escala (su punto de partida)
+        from hackathon.etapa1_red import BLOQUES, DatosInf, Red, predecir_pesos
+        rng = np.random.default_rng(0)
+        n = 30
+        t = pd.date_range("2025-06-01 05:00", periods=n, freq="h")
+        X = np.stack([rng.uniform(40, 90, (n, 17, 13)), rng.normal(283, 4, (n, 17, 13)),
+                      rng.normal(0, 2, (n, 17, 13)), rng.normal(0, 2, (n, 17, 13))], -1)
+        M = {}
+        for b in BLOQUES:
+            m = rng.uniform(0, 1, ((70 // b) * (35 // b), 17 * 13)); M[b] = torch.tensor(m / m.sum(1, keepdims=True), dtype=torch.float32)
+        cfg = {"width": 8, "depth": 1, "emb": 2, "cemb": 2, "cabeza": 1, "dropout": 0.1, "lags": [-3, 0, 3], "init00": True}
+        nz = {"x_mu": X.reshape(-1, 4).mean(0), "x_sd": X.reshape(-1, 4).std(0)}
+        for b in BLOQUES:
+            nz[f"mu{b}"], nz[f"sd{b}"] = np.array([70.0, 283.0, 0.0, 0.0]), np.array([10.0, 3.0, 2.0, 2.0])
+        D = DatosInf(X, t, nz, cfg, M)
+        self.assertEqual(int(D.i0[0]), 0)            # sin las 00 UTC de ese día, usa la propia hora
+        self.assertEqual(int(D.i0[20]), 19)          # 2025-06-02 01:00 → 2025-06-02 00:00 (fila 19)
+        torch.manual_seed(0)
+        red = Red(D, cfg)
+        with tempfile.TemporaryDirectory() as d:
+            torch.save({"state_dict": red.state_dict(), "cfg": cfg, "seed": 0}, Path(d) / "etapa1_dp_pesos_s0.pt")
+            np.savez(Path(d) / "etapa1_dp_normalizacion.npz", **nz)
+            out = predecir_pesos(X, t, d, "dp", dev=torch.device("cpu"))
+        for b in BLOQUES:
+            esp = np.einsum("cg,ngv->ncv", M[b].double().numpy(), X.reshape(n, -1, 4)).reshape(n, 70 // b, 35 // b, 4)
+            esp[..., 0] = np.clip(esp[..., 0], 0, 100)
+            np.testing.assert_allclose(out[b], esp, rtol=1e-4, atol=2e-3)
 
 
 if __name__ == "__main__":
