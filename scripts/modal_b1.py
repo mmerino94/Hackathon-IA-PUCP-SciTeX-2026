@@ -21,7 +21,7 @@ imagen = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install("torch==2.15.0", "numpy==2.4.6", "pandas==3.1.1", "scipy==1.17.1")
     .add_local_dir(os.path.join(RAIZ, "src"), f"{REM}/src", ignore=["**/__pycache__"])
-    .add_local_file(os.path.join(RAIZ, "scripts", "run_b1.py"), f"{REM}/scripts/run_b1.py")
+    .add_local_dir(os.path.join(RAIZ, "scripts"), f"{REM}/scripts", ignore=["**/__pycache__", "*.ipynb"])
     .add_local_file(os.path.join(RAIZ, "motor", "static.npz"), f"{REM}/motor/static.npz")
     .add_local_dir(os.path.join(RAIZ, "artifacts", "b1"), f"{REM}/artifacts/b1", ignore=["*.json"])
 )
@@ -89,7 +89,23 @@ TANDAS = {
                "fin_r2_b7": {"gfs": True, "ruido": 2.0, "bloque": 7, "_etapa1": "final", "_final": True, "_semillas": [0, 1, 2, 3, 4, 5]}},
     "final2": {"fin_it_r2": {"gfs": True, "ruido": 2.0, "_etapa1": "final_iter", "_final": True, "_semillas": [0, 1, 2]},
                "fin_it_r2_b7": {"gfs": True, "ruido": 2.0, "bloque": 7, "_etapa1": "final_iter", "_final": True, "_semillas": [0, 1, 2]}},
+    # tanda 9: corrección de B1 de los expertos (error de medición): σ por hora, error de Berkson, nivel de ruido como entrada
+    "9": {"b1_v1_hora": {"gfs": True, "ruido": 2.0, "sigma_hora": True},
+          "b1_v1_hora15": {"gfs": True, "ruido": 1.5, "sigma_hora": True},
+          "b1_v2_berk1": {"gfs": True, "ruido": 1.0, "sigma_hora": True, "ruido_tipo": "berkson"},
+          "b1_v2_berk15": {"gfs": True, "ruido": 1.5, "sigma_hora": True, "ruido_tipo": "berkson"},
+          "b1_v3_berk_niv": {"gfs": True, "sigma_hora": True, "ruido_tipo": "berkson", "nivel_entrada": True},
+          "b1_v4_berkboot_niv": {"gfs": True, "sigma_hora": True, "ruido_tipo": "berkson_boot", "nivel_entrada": True},
+          "b1_v5_gaussboot_niv": {"gfs": True, "sigma_hora": True, "ruido_tipo": "gauss_boot", "nivel_entrada": True},
+          "b1_v3_berk_niv_b7": {"gfs": True, "bloque": 7, "sigma_hora": True, "ruido_tipo": "berkson", "nivel_entrada": True}},
 }
+
+
+@app.function(cpu=8.0, memory=32768, timeout=2 * 3600, volumes={f"{REM}/data": datos, f"{REM}/artifacts/models": salidas})
+def cpu(script: str):
+    """Corre un script de análisis (CPU) con los datos y los modelos del volumen; devuelve su salida."""
+    r = subprocess.run(["python", f"{REM}/scripts/{script}"], cwd=REM, capture_output=True, text=True)
+    return r.stdout[-20000:] + (("\n" + r.stderr[-3000:]) if r.returncode else "")
 
 
 @app.function(gpu="A10", timeout=3 * 3600, volumes={f"{REM}/data": datos, f"{REM}/artifacts/models": salidas})
@@ -106,7 +122,10 @@ def correr(nombre: str, cfg: dict, semillas: list[int]):
 
 
 @app.local_entrypoint()
-def main(tanda: str = "1", semillas: str = "0,1,2"):
+def main(tanda: str = "1", semillas: str = "0,1,2", script: str = ""):
+    if script:   # análisis en CPU dentro de Modal
+        print(cpu.remote(script), flush=True)
+        return
     sem = [int(x) for x in semillas.split(",")]
     variantes = {}
     for t in (tanda.split(",") if tanda != "todas" else list(TANDAS)):

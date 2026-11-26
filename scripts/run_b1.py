@@ -42,7 +42,16 @@ from hackathon.nn import FiLMRes, get_device, metric_loss
 #   se entrena con el WRF real + errores bootstrap a 3 km. Necesita artifacts/b1/base_<base>_{oof,test}.npy
 CFG = dict(width=32, dropout=0.1, lr=2e-3, wd=1e-4, batch=32, epochs=30, ema=0.995, ruido=0.5, bloque=5, gfs=False,
            gfs_lags=[-3, 0, 3], ruido_tipo="gauss", relieve=False, refinador=False, pesos_var=None,
-           viento_dir=False, solar=False, estab=False)
+           viento_dir=False, solar=False, estab=False,
+           sigma_hora=False, nivel_entrada=False, nivel_kmax=2.5, niveles_pred=[0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
+# Corrección de B1 propuesta por los expertos (error de medición):
+# sigma_hora: el ruido usa el desvío del error de la etapa 1 de CADA hora (casi 0 a las 00 UTC, máximo a las 21),
+#   interpolado para las horas intermedias (22–23 copian las 21)
+# ruido_tipo "berkson" / "berkson_boot": entrada simulada como la etapa 1 real (error de Berkson, más suave que la
+#   verdad): x = μ + λ(c − μ) + √λ·s·z con λ = 1 − s²/Var(c) ⇒ E[c | x] = x; "_boot" toma z de errores reales estandarizados
+#   ("gauss_boot": error clásico con z de errores reales)
+# nivel_entrada: la red recibe s/√Var(c) (4 canales; FFDNet). En entrenamiento k ~ U(0, nivel_kmax); en predicción se
+#   guardan salidas para cada k de niveles_pred (oof_k*.npy / test_k*.npy) para elegir k por hora sin reentrenar
 # viento_dir: capas que dependen de la dirección del viento del GFS en cada hora (Wind‑Topo, MicroMet, Winstral):
 #   forzamiento orográfico V·∇z a 3 escalas, pendiente en la dirección del viento, desvío por el terreno, viento
 #   "primera aproximación" rotado y escalado, abrigo/exposición a barlovento (Sx a 6, 15 y 30 km) y viento a lo
@@ -216,6 +225,10 @@ class Datos:
             dm = self._dinamicas(muestra, normalizar=False)
             self.mu_dyn = dm.mean((0, 2, 3), keepdim=True); self.sd_dyn = dm.std((0, 2, 3), keepdim=True) + 1e-6
         self.cin = 4 + S.shape[0] + (self._n_dyn() if (self.viento_dir or self.estab) else 0)
+        self.hora = torch.as_tensor(d.times.hour.values, device=dev).long()
+        self.nivel = cfg["nivel_entrada"]
+        if self.nivel:
+            self.cin += 4
         if self.gfs:   # GFS → estandarizado con train, en las horas gfs_lags
             m_, s_ = Xi[: d.n_tr].mean((0, 1, 2)), Xi[: d.n_tr].std((0, 1, 2)) + 1e-6
             self.xi_mu, self.xi_sd = m_.astype(np.float32), s_.astype(np.float32)      # se guardan con los pesos (producto)
@@ -247,7 +260,7 @@ class Datos:
         out = torch.stack(partes, 1)
         return (out - self.mu_dyn) / self.sd_dyn if normalizar else out
 
-    def entrada(self, cg, ii):
+    def entrada(self, cg, ii, nivel=None):
         """cg: (B, 4, gr, gc) gran escala física, o (B, 4, 70, 35) campo completo (refinador); ii: filas globales
         → (x (B, cin, 70, 35), base física (B, 4, 70, 35))."""
         if cg.shape[-2:] == (NR, NC):
@@ -260,13 +273,66 @@ class Datos:
             partes += [self.Xi[self.lag[ii, j]] for j in range(self.lag.shape[1])]
         if self.viento_dir or self.estab:
             partes.append(self._dinamicas(ii))
+        if self.nivel:
+            partes.append(nivel if nivel.shape[-2:] == (NR, NC) else F.interpolate(nivel, size=(NR, NC), mode="bilinear", align_corners=False))
         return torch.cat(partes, 1), base
 
     def fisico(self, out, base):
         return base + out * self.sd.view(1, 4, 1, 1)
 
 
-def entrenar(D: Datos, cfg, filas, err_sd, pool, seed, verbose):
+def contexto_ruido(D: Datos, cfg, errores, horas_err, otras, filas):
+    """Escalas del error de la etapa 1 (solo filas OOF fuera del corte) y momentos de la verdad gruesa en train."""
+    dev = D.dev
+    T_ = lambda a: torch.tensor(np.asarray(a, np.float32), device=dev)
+    e = errores[otras]; he = horas_err[otras]
+    glob = e.std(0)                                                          # (h, w, 4)
+    tab = np.repeat(glob[None], 24, 0)
+    if cfg["sigma_hora"]:
+        sh = {h: e[he == h].std(0) for h in range(0, 24, 3)}
+        for h in range(24):
+            h0 = 3 * (h // 3)
+            if h % 3 == 0:
+                tab[h] = sh[h]
+            elif h0 == 21:
+                tab[h] = sh[21]
+            else:
+                w_ = (h - h0) / 3; tab[h] = (1 - w_) * sh[h0] + w_ * sh[h0 + 3]
+    sd_tab = T_(tab).permute(0, 3, 1, 2).contiguous()                       # (24, 4, h, w)
+    c = (D.Y if cfg["refinador"] else D.Cg)[torch.as_tensor(filas, device=dev)]
+    R = {"err_sd": T_(glob).permute(2, 0, 1)[None], "sd_tab": sd_tab,
+         "pool_raw": T_(e).permute(0, 3, 1, 2).contiguous(),
+         "pool_std": (T_(e).permute(0, 3, 1, 2) / (sd_tab[torch.as_tensor(he, device=dev).long()] + 1e-6)).contiguous(),
+         "muc": c.mean(0, keepdim=True), "varc": c.var(0, keepdim=True) + 1e-6}
+    return R
+
+
+def degradar(D: Datos, cfg, c, ii, R, k=None):
+    """Entrada degradada como la de la etapa 1 → (entrada, mapa de nivel o None)."""
+    tipo = cfg["ruido_tipo"]
+    if not (cfg["ruido"] > 0 or cfg["nivel_entrada"]):
+        return c, None
+    if tipo == "bootstrap" and not (cfg["sigma_hora"] or cfg["nivel_entrada"]):     # comportamiento anterior
+        return c + cfg["ruido"] * R["pool_raw"][torch.randint(0, len(R["pool_raw"]), (len(ii),), device=D.dev)], None
+    sbase = R["sd_tab"][D.hora[ii]]
+    if k is None:
+        k = (torch.rand(len(ii), 1, 1, 1, device=D.dev) * cfg["nivel_kmax"]) if cfg["nivel_entrada"] else cfg["ruido"]
+    s = k * sbase
+    if tipo.endswith("boot") or tipo == "bootstrap":
+        z = R["pool_std"][torch.randint(0, len(R["pool_std"]), (len(ii),), device=D.dev)]
+        z = z * (torch.randint(0, 2, (len(ii), 1, 1, 1), device=D.dev) * 2 - 1)
+    else:
+        z = torch.randn_like(c)
+    if tipo.startswith("berkson"):
+        s2 = torch.minimum(s * s, 0.95 * R["varc"]); lam = 1 - s2 / R["varc"]
+        x = R["muc"] + lam * (c - R["muc"]) + torch.sqrt(lam * s2) * z
+        s_ef = torch.sqrt(s2)
+    else:
+        x = c + s * z; s_ef = s
+    return x, (s_ef / torch.sqrt(R["varc"]) if cfg["nivel_entrada"] else None)
+
+
+def entrenar(D: Datos, cfg, filas, R, seed, verbose):
     torch.manual_seed(seed); np.random.seed(seed)
     model = B1Net(cfg["width"], cfg["dropout"], cin=D.cin, gdim=D.G.shape[1]).to(D.dev)
     ema = copy.deepcopy(model).eval()
@@ -281,13 +347,8 @@ def entrenar(D: Datos, cfg, filas, err_sd, pool, seed, verbose):
         perm = rng.permutation(filas)
         for s in range(0, len(perm), bs):
             ii = torch.as_tensor(perm[s:s + bs], device=D.dev)
-            cg = D.Y[ii] if cfg["refinador"] else D.Cg[ii]
-            if cfg["ruido"] > 0:      # entrada "degradada" como la que entrega la etapa 1
-                if cfg["ruido_tipo"] == "bootstrap":
-                    cg = cg + cfg["ruido"] * pool[torch.randint(0, len(pool), (len(ii),), device=D.dev)]
-                else:
-                    cg = cg + cfg["ruido"] * err_sd * torch.randn_like(cg)
-            x, base = D.entrada(cg, ii)
+            cg, nivel = degradar(D, cfg, D.Y[ii] if cfg["refinador"] else D.Cg[ii], ii, R)
+            x, base = D.entrada(cg, ii, nivel)
             pred = D.fisico(model(x, D.G[ii]), base)
             if cfg["pesos_var"] is None:
                 loss = metric_loss(pred, D.Y[ii], D.C)
@@ -309,12 +370,18 @@ def entrenar(D: Datos, cfg, filas, err_sd, pool, seed, verbose):
 
 
 @torch.no_grad()
-def predecir(D: Datos, model, cg_np, filas_g, bs=64):
+def predecir(D: Datos, model, cg_np, filas_g, bs=64, R=None, k=None, cfg=None):
     out = []
     for s in range(0, len(cg_np), bs):
         cg = torch.tensor(cg_np[s:s + bs], dtype=torch.float32, device=D.dev).permute(0, 3, 1, 2)
         ii = torch.as_tensor(filas_g[s:s + bs], device=D.dev)
-        x, base = D.entrada(cg, ii)
+        nivel = None
+        if D.nivel:   # la entrada (la etapa 1 real) va intacta; solo se informa el nivel de error esperado k·σ(hora)
+            sv = k * R["sd_tab"][D.hora[ii]]
+            if cfg["ruido_tipo"].startswith("berkson"):
+                sv = torch.sqrt(torch.minimum(sv * sv, 0.95 * R["varc"]))
+            nivel = sv / torch.sqrt(R["varc"])
+        x, base = D.entrada(cg, ii, nivel)
         pred = D.fisico(model(x, D.G[ii]), base)
         pred[:, 0] = pred[:, 0].clamp(0, 100)
         out.append(pred.permute(0, 2, 3, 1).reshape(len(pred), P, 4).cpu().numpy())
@@ -347,7 +414,9 @@ def main():
     Yo = d.Y.reshape(d.n_tr, P, 4)[OOF]
     verdad_g = d.Y.astype(np.float64)[OOF] if cfg["refinador"] else gruesa(d.Y.astype(np.float64), br)[OOF]
     errores = (e1["oof"] - verdad_g).astype(np.float32)                         # (n_oof, h, w, 4)
-    oof = {b: np.full((len(OOF), P, 4), np.nan, np.float32) for b in E1}; test = {}
+    horas_oof = d.times[OOF].hour.values
+    KS = cfg["niveles_pred"] if cfg["nivel_entrada"] else [None]
+    oofk = {(b, kk): np.full((len(OOF), P, 4), np.nan, np.float32) for b in E1 for kk in KS}; testk = {}
     for k in a.folds:
         tr, va = fold_masks(d, k); filas = np.where(tr[: d.n_tr])[0]
         if k >= 0:
@@ -355,32 +424,41 @@ def main():
         else:
             mva = None; otras = np.ones(len(OOF), bool)
         # escala del error de la etapa 1 (solo con filas OOF fuera de este corte) → ruido de entrenamiento
-        es = errores[otras].std(0)                                               # (h, w, 4)
-        err_sd = torch.tensor(es, dtype=torch.float32, device=dev).permute(2, 0, 1)[None]
-        pool = torch.tensor(errores[otras], dtype=torch.float32, device=dev).permute(0, 3, 1, 2).contiguous()
-        preds = {b: [] for b in E1}
+        R = contexto_ruido(D, cfg, errores, horas_oof, otras, filas)
+        preds = {(b, kk): [] for b in E1 for kk in KS}
         for s in a.seeds:
             t1 = time.time()
-            model = entrenar(D, cfg, filas, err_sd, pool, s, verbose=(s == a.seeds[0]))
+            model = entrenar(D, cfg, filas, R, s, verbose=(s == a.seeds[0]))
             msg = ""
             for b, eb in E1.items():
-                if k >= 0:
-                    preds[b].append(predecir(D, model, eb["oof"][mva], OOF[mva]))
-                    msg += f" · {b} {score(preds[b][-1], Yo[mva])[0]:.4f}"
-                else:
-                    preds[b].append(predecir(D, model, eb["test"], TEST))
+                for kk in KS:
+                    if k >= 0:
+                        preds[b, kk].append(predecir(D, model, eb["oof"][mva], OOF[mva], R=R, k=kk, cfg=cfg))
+                        if kk in (None, 1.0):
+                            msg += f" · {b} {score(preds[b, kk][-1], Yo[mva])[0]:.4f}"
+                    else:
+                        preds[b, kk].append(predecir(D, model, eb["test"], TEST, R=R, k=kk, cfg=cfg))
             if k < 0 and a.save_weights:
                 torch.save({"state_dict": {n_: v.cpu() for n_, v in model.state_dict().items()}, "cfg": cfg, "seed": s,
                             "mu": D.mu.cpu(), "sd": D.sd.cpu(), "cin": D.cin, "gdim": int(D.G.shape[1]),
                             "xi_mu": getattr(D, "xi_mu", None), "xi_sd": getattr(D, "xi_sd", None)},
                            os.path.join(registry.model_dir(a.name), f"pesos_s{s}.pt"))
             print(f"  corte {k} semilla {s}: {time.time() - t1:.0f}s{msg}", flush=True)
-        for b in E1:
-            pm = np.mean(preds[b], 0)
+        for (b, kk), lst in preds.items():
+            pm = np.mean(lst, 0)
             if k >= 0:
-                oof[b][mva] = pm; print(f"  corte {k} {b} (promedio de {len(preds[b])} semillas): {score(pm, Yo[mva])[0]:.4f}", flush=True)
+                oofk[b, kk][mva] = pm
+                if kk in (None, 1.0):
+                    print(f"  corte {k} {b} (promedio de {len(lst)} semillas): {score(pm, Yo[mva])[0]:.4f}", flush=True)
             else:
-                test[b] = pm
+                testk[b, kk] = pm
+    kdef = None if KS == [None] else 1.0
+    oof = {b: oofk[b, kdef] for b in E1}; test = {b: testk[b, kdef] for b in E1 if (b, kdef) in testk}
+    if KS != [None]:   # salidas con cada nivel k (para elegir k por hora sin reentrenar)
+        for (b, kk), arr in oofk.items():
+            if not np.isnan(arr).any() and (b, kk) in testk:
+                dd_ = registry.model_dir(f"{a.name}_{b}")
+                np.save(os.path.join(dd_, f"oof_k{kk}.npy"), arr); np.save(os.path.join(dd_, f"test_k{kk}.npy"), testk[b, kk].astype(np.float32))
     if a.folds == [-1]:   # reentreno final: guarda la predicción del test hecha con estos pesos
         for b in E1:
             np.save(os.path.join(registry.model_dir(f"{a.name}_{b}"), "test_final.npy"), test[b].astype(np.float32))
