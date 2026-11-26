@@ -18,6 +18,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from qasa.heladas import ZONAS, aviso, cargar_calibracion, nivel, noches, pixel  # noqa: E402
 from qasa.pronostico import pronosticar  # noqa: E402
+from qasa import senamhi  # noqa: E402
 
 CACHE = str(Path(__file__).resolve().parent / "salidas" / "gfs_cache.npz")
 st.set_page_config(page_title="Qasa · heladas en la puna", page_icon="❄️", layout="wide")
@@ -28,6 +29,21 @@ def correr(desde: str | None):
     Path(CACHE).parent.mkdir(exist_ok=True)
     r = pronosticar(desde=desde, hasta=desde and str((pd.Timestamp(desde) + pd.Timedelta(days=3)).date()), cache=CACHE)
     return r["Y"], r["times"], r["modo"], r["static"]
+
+
+@st.cache_data(ttl=600)
+def cargar_senamhi():
+    """Corrección con estaciones del SENAMHI y si corresponde al modelo que está corriendo."""
+    cfg = senamhi.cargar()
+    return cfg, cfg is not None and senamhi.vigente(cfg)
+
+
+def validacion_estacion(v: dict) -> str:
+    c = v["corregido"]
+    if not v["heladas"]:
+        return f"sin heladas; error {c['error_medio']:.1f} °C"
+    far = "—" if c["falsas_alarmas"] is None else f"{c['falsas_alarmas']:.0%}"
+    return f"{c['aciertos']:.0%} de {v['heladas']} heladas; {far} falsas"
 
 
 # ---------------- barra lateral ----------------
@@ -55,8 +71,21 @@ if not ns:
     st.error("No hay noches completas en el periodo descargado.")
     st.stop()
 
+cfg_est, est_ok = cargar_senamhi()
+est, est_motivo = None, ""
+if cfg_est is None:
+    est_motivo = "Falta motor/senamhi.json: se genera con scripts/ajustar_senamhi.py."
+elif not est_ok:
+    est_motivo = ("La corrección se ajustó con otra versión del modelo; se oculta hasta volver a correr "
+                  "scripts/ajustar_senamhi.py.")
+else:
+    est = senamhi.por_estacion(Y, times, static, cfg_est, ahora=ahora)
+    if est.fecha.nunique() != len(ns):   # mismas noches que heladas.noches(); si no, no se muestran mezcladas
+        est, est_motivo = None, "Las noches de las estaciones no coinciden con las del pronóstico."
+
 idx_noche = st.radio("Noche", range(len(ns)), format_func=lambda i: ns[i].etiqueta, horizontal=True)
 n = ns[idx_noche]
+est_n = est[est.fecha == sorted(est.fecha.unique())[idx_noche]] if est is not None else None
 p = pixel(static, *ZONAS[zona])
 z = static["dem"].reshape(-1)
 prob = n.p0 if umbral.startswith("0") else n.p3
@@ -72,11 +101,16 @@ with col_mapa:
         ax.plot(lo, la, "o", ms=5 if nombre != zona else 9, color="#d62728" if nombre == zona else "#222222")
         if nombre == zona:
             ax.annotate(nombre, (lo, la), xytext=(6, 6), textcoords="offset points", fontsize=9, weight="bold")
+    if est_n is not None:
+        for clave in est_n.estacion:
+            e = cfg_est["estaciones"][clave]
+            ax.plot(e["lon"], e["lat"], "^", ms=7, color="#ff7f0e", markeredgecolor="#222222", markeredgewidth=0.6)
     ax.set_xlabel("Longitud"); ax.set_ylabel("Latitud")
     ax.set_title(f"Probabilidad de mínima < {umbral.split()[0]} · {n.etiqueta}", fontsize=10)
     fig.colorbar(im, ax=ax, shrink=0.6, label="probabilidad")
     st.pyplot(fig, width="stretch")
-    st.caption("Curvas: 3,500 m (gris claro) y 4,500 m (gris oscuro).")
+    st.caption("Curvas: 3,500 m (gris claro) y 4,500 m (gris oscuro)."
+               + (" Triángulos naranjas: estaciones del SENAMHI." if est_n is not None else ""))
 
 with col_zona:
     st.subheader(zona)
@@ -97,7 +131,23 @@ with col_zona:
     st.text_area("Mensaje", msg, height=120, label_visibility="collapsed")
     st.link_button("Abrir en WhatsApp", "https://wa.me/?text=" + urllib.parse.quote(msg))
 
-with st.expander("¿Qué tan confiable es? (validación fuera de muestra, may–jun)"):
+st.subheader("Estaciones del SENAMHI (fondo de valle)")
+if est_n is None:
+    st.info(est_motivo)
+else:
+    st.caption("Mínima corregida con lo que midió cada estación en 2024–2026. Vale en el punto de la estación, "
+               "no en la puna alta: ninguna estación con datos está sobre los 3,750 m.")
+    st.dataframe(pd.DataFrame([{
+        "Estación": e.nombre, "Altura (m)": e.altitud_m,
+        "Mínima corregida (°C)": round(e.tmin, 1), "Modelo sin corregir (°C)": round(e.tmin_motor, 1),
+        "P(< 0 °C)": f"{e.p0:.0%}", "P(< −3 °C)": f"{e.p3:.0%}", "Nivel": nivel(e.p0, e.p3)[0],
+        "Validación (fuera de muestra)": validacion_estacion(cfg_est["estaciones"][e.estacion]["validacion"]),
+    } for e in est_n.itertuples()]), hide_index=True, column_config={
+        "Mínima corregida (°C)": st.column_config.NumberColumn(format="%.1f"),
+        "Modelo sin corregir (°C)": st.column_config.NumberColumn(format="%.1f")})
+
+with st.expander("¿Qué tan confiable es? (validación fuera de muestra)"):
+    st.markdown("**Contra el WRF** (may–jun 2024)")
     v = cal["validacion"]["0.0"]
     st.dataframe(pd.DataFrame({"Altura": list(v),
                                "Noches con helada": [f"{x['frecuencia']:.1%}" for x in v.values()],
@@ -105,9 +155,18 @@ with st.expander("¿Qué tan confiable es? (validación fuera de muestra, may–
     st.caption("Brier skill score > 0: mejor que usar la frecuencia histórica de heladas. Curva de confiabilidad "
                "(> 4,500 m): cuando decimos 50–70 %, heló 62 %; 70–90 % → 75 %; > 90 % → 94 %. "
                f"Error de la mínima nocturna: ~{cal['rmse_min_nocturna']['> 4,500 m']:.1f} °C sobre 4,500 m.")
+    t = cfg_est["todas"] if est_ok else None
+    if t and t["heladas"] and t["corregido"]["falsas_alarmas"] is not None:
+        st.markdown(f"**Contra estaciones del SENAMHI** ({len(cfg_est['estaciones'])} estaciones, 2024–2026; "
+                    "cada periodo se predice con la corrección ajustada en los demás)")
+        st.caption(f"De {t['heladas']} noches con helada medidas, el modelo sin corregir detectó "
+                   f"{t['motor']['aciertos']:.0%}; con la corrección detecta {t['corregido']['aciertos']:.0%}, con "
+                   f"{t['corregido']['falsas_alarmas']:.0%} de falsas alarmas. Error de la mínima: "
+                   f"{t['motor']['error_medio']:.1f} °C sin corregir y {t['corregido']['error_medio']:.1f} °C corregida.")
 
 with st.expander("Limitaciones"):
     st.markdown("- El modelo aprende a imitar al WRF a 3 km; un píxel promedia el relieve (la altura real del lugar puede diferir).\n"
                 "- Validado con datos de feb–jun; en otras estaciones la confiabilidad puede cambiar.\n"
                 "- Bajo 3,500 m el WRF casi no muestra heladas (no resuelve los pozos de aire frío del fondo de valle).\n"
-                "- Pendiente: corrección con estaciones del SENAMHI.")
+                "- La corrección del SENAMHI vale en las estaciones (fondo de valle, 3,100–3,750 m); en la puna alta "
+                "no hay estaciones para validarla.")
