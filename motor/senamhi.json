@@ -1,0 +1,241 @@
+{
+ "descripcion": "Corrección de la mínima nocturna con estaciones del SENAMHI (app/qasa/senamhi.py). Solo coeficientes y validación; sin datos originales del SENAMHI.",
+ "generado": "2026-11-25 19:45",
+ "motor": {
+  "modo": "ensamble",
+  "huella": "46a5c2ddfd893b7c"
+ },
+ "forma": "a + c*tmin + e*hr",
+ "noche": "motor: mínima de 03, 06, 09 y 12 UTC y HR media de esas horas; estación: mínima de 00 a 08 h local (horarias) o la MIN del día (diarias)",
+ "validacion": "deja-un-periodo-fuera; s = raíz del error cuadrático medio fuera de muestra (mínimo 0.5 °C)",
+ "periodos": {
+  "lluvias2024": {
+   "desde": "2024-02-17",
+   "hasta": "2024-05-13"
+  },
+  "seca2024": {
+   "desde": "2024-05-13",
+   "hasta": "2024-08-31"
+  },
+  "dic2024": {
+   "desde": "2024-11-29",
+   "hasta": "2024-12-31"
+  },
+  "nov2025-ene2026": {
+   "desde": "2025-10-31",
+   "hasta": "2026-01-31"
+  }
+ },
+ "estaciones": {
+  "PACHACOTO": {
+   "nombre": "Pachacoto (Cátac)",
+   "lat": -9.85243,
+   "lon": -77.40607,
+   "altitud_m": 3733,
+   "coef": [
+    -12.75633,
+    1.19767,
+    0.11718
+   ],
+   "s": 2.195,
+   "noches_por_periodo": {
+    "dic2024": 31,
+    "lluvias2024": 86,
+    "nov2025-ene2026": 92,
+    "seca2024": 110
+   },
+   "validacion": {
+    "noches": 319,
+    "heladas": 102,
+    "motor": {
+     "avisadas": 0,
+     "aciertos": 0.0,
+     "falsas_alarmas": null,
+     "error_medio": 3.08,
+     "sesgo": 2.69
+    },
+    "corregido": {
+     "avisadas": 66,
+     "aciertos": 0.608,
+     "falsas_alarmas": 0.061,
+     "error_medio": 1.74,
+     "sesgo": -0.13,
+     "brier": 0.0872,
+     "brier_climatologia": 0.318,
+     "bss": 0.726
+    }
+   }
+  },
+  "RECUAY": {
+   "nombre": "Recuay",
+   "lat": -9.72919,
+   "lon": -77.45365,
+   "altitud_m": 3431,
+   "coef": [
+    -11.7494,
+    1.3091,
+    0.10314
+   ],
+   "s": 2.057,
+   "noches_por_periodo": {
+    "dic2024": 31,
+    "lluvias2024": 86,
+    "nov2025-ene2026": 92,
+    "seca2024": 110
+   },
+   "validacion": {
+    "noches": 319,
+    "heladas": 30,
+    "motor": {
+     "avisadas": 0,
+     "aciertos": 0.0,
+     "falsas_alarmas": null,
+     "error_medio": 2.67,
+     "sesgo": 2.06
+    },
+    "corregido": {
+     "avisadas": 29,
+     "aciertos": 0.533,
+     "falsas_alarmas": 0.448,
+     "error_medio": 1.7,
+     "sesgo": -0.13,
+     "brier": 0.0571,
+     "brier_climatologia": 0.0936,
+     "bss": 0.39
+    }
+   }
+  },
+  "CHIQUIAN": {
+   "nombre": "Chiquián",
+   "lat": -10.14763,
+   "lon": -77.15949,
+   "altitud_m": 3414,
+   "coef": [
+    2.7402,
+    0.04857,
+    0.00434
+   ],
+   "s": 1.423,
+   "noches_por_periodo": {
+    "lluvias2024": 86,
+    "seca2024": 110
+   },
+   "validacion": {
+    "noches": 196,
+    "heladas": 0,
+    "motor": {
+     "avisadas": 0,
+     "aciertos": null,
+     "falsas_alarmas": null,
+     "error_medio": 1.36,
+     "sesgo": -0.05
+    },
+    "corregido": {
+     "avisadas": 0,
+     "aciertos": null,
+     "falsas_alarmas": null,
+     "error_medio": 1.18,
+     "sesgo": 0.25,
+     "brier": 0.0,
+     "brier_climatologia": 0.0,
+     "bss": null
+    }
+   }
+  },
+  "PISCOBAMBA_II": {
+   "nombre": "Piscobamba",
+   "lat": -8.87045,
+   "lon": -77.35072,
+   "altitud_m": 3278,
+   "coef": [
+    -1.92674,
+    0.86739,
+    0.00945
+   ],
+   "s": 1.481,
+   "noches_por_periodo": {
+    "lluvias2024": 86,
+    "seca2024": 110
+   },
+   "validacion": {
+    "noches": 196,
+    "heladas": 0,
+    "motor": {
+     "avisadas": 0,
+     "aciertos": null,
+     "falsas_alarmas": null,
+     "error_medio": 2.18,
+     "sesgo": 2.13
+    },
+    "corregido": {
+     "avisadas": 0,
+     "aciertos": null,
+     "falsas_alarmas": null,
+     "error_medio": 1.17,
+     "sesgo": -0.03,
+     "brier": 0.0,
+     "brier_climatologia": 0.0,
+     "bss": null
+    }
+   }
+  },
+  "CHAVIN": {
+   "nombre": "Chavín de Huántar",
+   "lat": -9.58598,
+   "lon": -77.17529,
+   "altitud_m": 3140,
+   "coef": [
+    2.64242,
+    0.62349,
+    0.04139
+   ],
+   "s": 1.456,
+   "noches_por_periodo": {
+    "lluvias2024": 86,
+    "seca2024": 109
+   },
+   "validacion": {
+    "noches": 195,
+    "heladas": 0,
+    "motor": {
+     "avisadas": 2,
+     "aciertos": null,
+     "falsas_alarmas": 1.0,
+     "error_medio": 5.09,
+     "sesgo": -5.09
+    },
+    "corregido": {
+     "avisadas": 0,
+     "aciertos": null,
+     "falsas_alarmas": null,
+     "error_medio": 1.19,
+     "sesgo": 0.38,
+     "brier": 0.0,
+     "brier_climatologia": 0.0,
+     "bss": null
+    }
+   }
+  }
+ },
+ "todas": {
+  "noches": 1225,
+  "heladas": 132,
+  "motor": {
+   "avisadas": 2,
+   "aciertos": 0.0,
+   "falsas_alarmas": 1.0,
+   "error_medio": 2.87,
+   "sesgo": 0.76
+  },
+  "corregido": {
+   "avisadas": 95,
+   "aciertos": 0.591,
+   "falsas_alarmas": 0.179,
+   "error_medio": 1.46,
+   "sesgo": 0.03,
+   "brier": 0.0376,
+   "brier_climatologia": 0.1072,
+   "bss": 0.649
+  }
+ }
+}
