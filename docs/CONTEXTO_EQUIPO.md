@@ -31,7 +31,9 @@ Hay que entrenar un modelo que convierta el pronóstico global **GFS** (grilla 1
 
 | Submission subida (24–25 nov) | CV (nuestra validación) | Público Kaggle |
 |---|---|---|
-| **`ens_23_libre_b1`**: `ens_23_libre` + B1 sencillo (gran escala 5×5 del ensamble → detalle fino lineal entrenado con el WRF real; mezcla por variable) | 0.4948 (+0.0031 vs su base) | **0.50286** ← mejor público |
+| **`ens_23_libre_gfs_r2_gfs_r2_b7`**: `ens_23_libre` + B1 lineal + 2 redes B1 (GFS, ruido 2, bloques de 15 y 21 km), 00 UTC aparte | 0.5093 | **0.51528** ← mejor público, **1.º** |
+| `ens_liviano_enc_gfs_r2_gfs_r2_b7`: lo mismo sobre el liviano encogido (candidata para el producto) | **0.5123** | 0.51452 |
+| `ens_23_libre_b1`: `ens_23_libre` + B1 sencillo (gran escala 5×5 del ensamble → detalle fino lineal entrenado con el WRF real; mezcla por variable) | 0.4948 (+0.0031 vs su base) | 0.50286 |
 | `ens_38_h3b2`: 38 modelos (registro + descartados), pesos por 3 grupos de hora × 2 bandas de altura | 0.4909 (dejando 1 día fuera: 0.5011) | 0.49743 |
 | **`ens_23_libre`**: stacking de los 23 modelos con pesos libres (prueba de la maldición del ganador) | 0.4917 (0.5011 sin corregir) | 0.50032 |
 | `ens_liviano_enc`: el liviano con pesos encogidos al promedio (λ = 0.5) | **0.4962** | 0.49797 |
