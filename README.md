@@ -90,6 +90,16 @@ python app/ejemplo_producto.py
 
 Genera `app/salidas/alerta_heladas.png`. Luego reemplaza la función `predecir()` por tu modelo, cargando los pesos de `models/`, y construye tu producto sobre esa base (o reemplázalo por completo).
 
+### Ejecutar Qasa
+
+La interfaz es HTML, CSS y JavaScript; Python sirve las páginas y entrega el pronóstico real mediante una API local. El portal muestra la portada original de Glaciar sin editar su archivo y permite cambiar a las dos páginas nuevas desde los botones de secciones. No requiere Streamlit.
+
+```bash
+python app/qasa_web.py
+```
+
+Abre la dirección local que muestra la terminal (por defecto `http://127.0.0.1:8765`). El primer pronóstico puede tardar mientras se descarga GFS y se ejecuta el modelo; las consultas posteriores usan caché.
+
 **Usa caché.** Cada descarga de la grilla completa cuenta como ~221 llamadas al plan gratis de Open-Meteo (5,000 por hora). Guarda el resultado y refréscalo cada 1 a 6 horas; no descargues en cada consulta del usuario.
 
 **Regla de datos:** `gfs_forecast.py` es solo para el producto. Para entrenar y para la submission de Kaggle solo se puede usar la data oficial de la competencia.
