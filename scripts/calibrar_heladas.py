@@ -33,6 +33,12 @@ NOMBRES = ["< 3,500 m", "3,500–4,000 m", "4,000–4,500 m", "> 4,500 m"]
 UMBRALES = [0.0, -3.0]
 HORAS_PRED = [3, 6, 9, 12]
 
+import argparse
+ap = argparse.ArgumentParser()
+ap.add_argument("--oof", default=None, help="OOF honesto (n_oof, P, 4) de otro modelo; por defecto, el liviano sin B1")
+ap.add_argument("--salida", default=os.path.join(ARTIFACTS, "producto", "calibracion_tmin.json"))
+args = ap.parse_args()
+
 d = load()
 OOF = oof_rows(d)
 t = d.times[OOF]
@@ -41,7 +47,7 @@ Y = d.Y.reshape(d.n_tr, P, 4)[OOF]
 fid = np.zeros(len(OOF), int)
 for k, (a, b) in enumerate(FOLDS):
     fid[(t >= pd.Timestamp(a)) & (t < pd.Timestamp(b))] = k
-L = {n: registry.load_model(n)[0] for n in POOL + EXTRA00}
+L = {n: registry.load_model(n)[0] for n in POOL + EXTRA00} if args.oof is None else {}
 
 
 def shrink(W, names, es00):
@@ -53,9 +59,10 @@ def shrink(W, names, es00):
     return LAM * W + (1 - LAM) * Wu
 
 
-# Ensamble fuera de muestra (mismo procedimiento que la submission ens_liviano_enc)
-ens = np.empty_like(Y)
-for g in ([0], [3, 6, 9, 12, 15, 18, 21]):
+# Ensamble fuera de muestra (mismo procedimiento que la submission ens_liviano_enc), o el OOF dado con --oof
+ens = np.empty_like(Y) if args.oof is None else np.load(args.oof).astype(Y.dtype)
+assert ens.shape == Y.shape
+for g in (([0], [3, 6, 9, 12, 15, 18, 21]) if args.oof is None else ()):
     m = np.isin(hr, g)
     names = POOL + (EXTRA00 if 0 in g else [])
     Po = [L[n][m] for n in names]
@@ -139,10 +146,12 @@ for u in UMBRALES:
         yall = (real_min[:, mb] < u).ravel()
         modelos[str(u)][NOMBRES[b]] = ajustar(pred_min[:, mb].ravel(), np.tile(z[mb], len(pred_min)), yall)
 
-os.makedirs(os.path.join(ARTIFACTS, "producto"), exist_ok=True)
+os.makedirs(os.path.dirname(args.salida), exist_ok=True)
 cal = {"metodo": "logistica por banda: P(min<u) = 1/(1+exp(-(c0*pm + c1*pm^2/10 + c2*z/1000 + b)))",
        "bandas_m": [[float(a), float(b)] for a, b in BANDAS], "nombres": NOMBRES, "horas_pred_utc": HORAS_PRED,
        "modelos": modelos, "validacion": {str(u): v for u, v in res.items()}, "noches": len(noches),
        "rmse_min_nocturna": {NOMBRES[b]: round(float(np.sqrt((err[:, banda == b] ** 2).mean())), 3) for b in range(4)}}
-json.dump(cal, open(os.path.join(ARTIFACTS, "producto", "calibracion_tmin.json"), "w"), indent=1, ensure_ascii=False)
-print("\nguardado artifacts/producto/calibracion_tmin.json")
+if args.oof is not None:
+    cal["oof"] = os.path.basename(args.oof)
+json.dump(cal, open(args.salida, "w"), indent=1, ensure_ascii=False)
+print(f"\nguardado {args.salida}")
