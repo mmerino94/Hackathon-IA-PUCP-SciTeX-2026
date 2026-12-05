@@ -31,11 +31,20 @@ from qasa.pronostico import pronosticar
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML_PATH = ROOT / "Qasa_Alertas_de_heladas_para_el_ganado_Glaciar_v2_12.html"
+MAIN_PATH = ROOT / "app" / "qasa_main.html"
+GANADERO_PATH = ROOT / "app" / "qasa_ganadero.html"
+METHODOLOGY_PATH = ROOT / "app" / "qasa_metodologia.html"
 PORTAL_PATH = ROOT / "app" / "qasa_portal.html"
 WINDOW_PATH = ROOT / "app" / "qasa_ventana_horaria.html"
 STRESS_PATH = ROOT / "app" / "qasa_estres_termico.html"
 SECTIONS_CSS_PATH = ROOT / "app" / "qasa_sections.css"
 SECTIONS_JS_PATH = ROOT / "app" / "qasa_sections.js"
+IMAGE_ASSETS = {
+    "qasa_ventana_horaria.jpg": ROOT / "app" / "assets" / "qasa_ventana_horaria.jpg",
+    "qasa_estres_termico.jpg": ROOT / "app" / "assets" / "qasa_estres_termico.jpg",
+    "qasa_ganadero.webp": ROOT / "app" / "assets" / "qasa_ganadero.webp",
+    "qasa_ganadero_mini.webp": ROOT / "app" / "assets" / "qasa_ganadero_mini.webp",
+}
 CACHE_PATH = ROOT / "app" / "salidas" / "gfs_cache.npz"
 CACHE_TTL_SECONDS = 6 * 60 * 60
 _forecast_cache: dict[str, tuple[float, dict]] = {}
@@ -124,6 +133,7 @@ def build_payload(
     return {
         "zone": zone,
         "coordinates": {"latitude": lat, "longitude": lon},
+        "altitudeM": _number(forecast["static"]["dem"].reshape(-1)[cell]),
         "night": night.etiqueta,
         "nights": [item.etiqueta for item in nights],
         "nightIndex": night_index,
@@ -160,6 +170,88 @@ def build_payload(
     }
 
 
+def build_map_payload(night_index: int = 0, desde: str | None = None) -> dict:
+    """Construye el mapa de avisos y las zonas desde la misma salida del modelo."""
+    forecast = _forecast(desde)
+    current_time = None if desde else pd.Timestamp.now(tz="UTC").tz_localize(None)
+    nights = noches(
+        forecast["Y"], forecast["times"], forecast["static"],
+        cargar_calibracion(), ahora=current_time,
+    )
+    if not nights:
+        raise RuntimeError("El pronóstico no contiene noches completas para mostrar.")
+    if not 0 <= night_index < len(nights):
+        raise ValueError("La noche seleccionada no está disponible.")
+
+    night = nights[night_index]
+    probability0 = np.asarray(night.p0, dtype=np.float64)
+    probability3 = np.asarray(night.p3, dtype=np.float64)
+    level = np.select(
+        [probability3 > 0.5, probability0 > 0.6, probability0 >= 0.3],
+        [3, 2, 1],
+        default=0,
+    ).astype(int)
+    static = forecast["static"]
+    latitude = np.asarray(static["wlat"], dtype=np.float64)
+    longitude = np.asarray(static["wlon"], dtype=np.float64)
+    altitude = np.asarray(static["dem"], dtype=np.float64)
+    rows, cols = altitude.shape
+
+    zones = []
+    for name, (lat, lon) in ZONAS.items():
+        cell = pixel(static, lat, lon)
+        row, col = divmod(cell, cols)
+        zones.append({
+            "name": name,
+            "latitude": lat,
+            "longitude": lon,
+            "altitudeM": _number(altitude[row, col]),
+        })
+
+    return {
+        "night": night.etiqueta,
+        "nights": [item.etiqueta for item in nights],
+        "nightIndex": night_index,
+        "mode": forecast["modo"],
+        "levels": ["Sin aviso", "Atención", "Helada", "Helada fuerte"],
+        "grid": {
+            "rows": rows,
+            "cols": cols,
+            "lat": latitude.tolist(),
+            "lon": longitude.tolist(),
+            "altitudeM": altitude.reshape(-1).tolist(),
+            "level": level.tolist(),
+        },
+        "zones": zones,
+        "stations": {"available": False, "items": []},
+        "contours": [],
+    }
+
+
+def build_zones_payload() -> list[dict]:
+    """Devuelve las zonas disponibles para la interfaz ganadera."""
+    return [
+        {"name": name, "latitude": lat, "longitude": lon}
+        for name, (lat, lon) in ZONAS.items()
+    ]
+
+
+def build_nights_payload() -> dict:
+    """Lista las noches disponibles usando la salida actual del motor."""
+    forecast = _forecast(None)
+    current_time = pd.Timestamp.now(tz="UTC").tz_localize(None)
+    available_nights = noches(
+        forecast["Y"], forecast["times"], forecast["static"],
+        cargar_calibracion(), ahora=current_time,
+    )
+    if not available_nights:
+        raise RuntimeError("El pronóstico no contiene noches completas para mostrar.")
+    return {
+        "nights": [night.etiqueta for night in available_nights],
+        "demo": None,
+    }
+
+
 def _fonts() -> dict[str, bytes]:
     global _bundled_fonts
     with _font_lock:
@@ -185,8 +277,13 @@ class QasaHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         request = urlparse(self.path)
         pages = {
-            "/": PORTAL_PATH,
-            "/main": HTML_PATH,
+            "/": GANADERO_PATH,
+            "/ganadero": GANADERO_PATH,
+            "/main": MAIN_PATH,
+            "/portal": PORTAL_PATH,
+            "/metodologia": METHODOLOGY_PATH,
+            "/metodologia.html": METHODOLOGY_PATH,
+            "/portada-original": HTML_PATH,
             f"/{HTML_PATH.name}": HTML_PATH,
             "/ventana-horaria": WINDOW_PATH,
             "/estres-termico": STRESS_PATH,
@@ -199,12 +296,35 @@ class QasaHandler(BaseHTTPRequestHandler):
         if request.path.startswith("/assets/"):
             self._send_font(request.path.removeprefix("/assets/"))
             return
-        if request.path != "/api/forecast":
+        if request.path.startswith("/images/"):
+            image = IMAGE_ASSETS.get(request.path.removeprefix("/images/"))
+            if image is None:
+                self.send_error(404)
+                return
+            self._send_file(image)
+            return
+        if request.path == "/api/zones":
+            self._send_json(build_zones_payload())
+            return
+        if request.path not in ("/api/forecast", "/api/map", "/api/nights"):
             self.send_error(404)
             return
 
         params = parse_qs(request.query)
         try:
+            if request.path == "/api/nights":
+                payload = build_nights_payload()
+                self._send_json(payload)
+                return
+            if request.path == "/api/map":
+                night_index = int(params.get("night", ["0"])[0])
+                desde = params.get("date", [None])[0]
+                if desde:
+                    date.fromisoformat(desde)
+                payload = build_map_payload(night_index, desde)
+                self._send_json(payload)
+                return
+
             zone = params.get("zone", ["Conococha"])[0]
             night_index = int(params.get("night", ["0"])[0])
             threshold_c = float(params.get("threshold", ["0"])[0])
@@ -231,7 +351,10 @@ class QasaHandler(BaseHTTPRequestHandler):
             self.send_error(500, "No se pudo cargar la interfaz de Qasa.")
             return
         self.send_response(200)
-        mime_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        mime_type = (
+            "image/webp" if path.suffix.lower() == ".webp"
+            else mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        )
         charset = "; charset=utf-8" if mime_type.startswith(("text/", "application/javascript")) else ""
         self.send_header("Content-Type", f"{mime_type}{charset}")
         self.send_header("Content-Length", str(len(content)))
@@ -251,7 +374,7 @@ class QasaHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(content)
 
-    def _send_json(self, payload: dict, status: int = 200) -> None:
+    def _send_json(self, payload: object, status: int = 200) -> None:
         content = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")

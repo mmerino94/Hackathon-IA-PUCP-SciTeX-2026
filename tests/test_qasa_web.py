@@ -1,7 +1,11 @@
 """Pruebas del contrato de datos de la interfaz web de Qasa."""
+import json
 import sys
+import threading
 import unittest
+from http.server import ThreadingHTTPServer
 from pathlib import Path
+from urllib.request import urlopen
 from unittest.mock import patch
 
 import numpy as np
@@ -25,7 +29,11 @@ class TestPayloadWeb(unittest.TestCase):
             "Y": self.Y,
             "times": self.times,
             "modo": "final",
-            "static": {"wlat": np.array([-10.12]), "wlon": np.array([-77.28])},
+            "static": {
+                "wlat": np.array([-10.12]),
+                "wlon": np.array([-77.28]),
+                "dem": np.array([[3723.0]]),
+            },
         }
         self.night = Noche(
             "noche de prueba",
@@ -50,6 +58,7 @@ class TestPayloadWeb(unittest.TestCase):
         self.assertEqual(payload["window"]["intervals"][0]["end"], "23:00")
         self.assertEqual(payload["thermal"]["frostType"], "Compatible con helada blanca")
         self.assertAlmostEqual(payload["thermal"]["windMaxKmh"], 14.4)
+        self.assertEqual(payload["altitudeM"], 3723.0)
         self.assertEqual(payload["probability0"], 0.8)
 
     def test_rechaza_zona_y_umbral_invalidos_antes_de_ejecutar_el_motor(self):
@@ -59,6 +68,94 @@ class TestPayloadWeb(unittest.TestCase):
             with self.assertRaises(ValueError):
                 qasa_web.build_payload("Conococha", threshold_c=-5.0)
         forecast.assert_not_called()
+
+    def test_mapa_usa_probabilidades_calibradas_y_altitud_del_dem(self):
+        with (
+            patch.object(qasa_web, "_forecast", return_value=self.forecast),
+            patch.object(qasa_web, "cargar_calibracion", return_value={}),
+            patch.object(qasa_web, "noches", return_value=[self.night]),
+        ):
+            payload = qasa_web.build_map_payload()
+
+        self.assertEqual(payload["mode"], "final")
+        self.assertEqual(payload["levels"][payload["grid"]["level"][0]], "Helada")
+        self.assertEqual(payload["grid"]["altitudeM"], [3723.0])
+        self.assertEqual(payload["zones"][0]["altitudeM"], 3723.0)
+
+    def test_zonas_y_noches_para_la_interfaz_ganadera_salen_del_modelo(self):
+        zones = qasa_web.build_zones_payload()
+        self.assertIn({"name": "Conococha", "latitude": -10.12, "longitude": -77.28}, zones)
+        with (
+            patch.object(qasa_web, "_forecast", return_value=self.forecast),
+            patch.object(qasa_web, "cargar_calibracion", return_value={}),
+            patch.object(qasa_web, "noches", return_value=[self.night]),
+        ):
+            payload = qasa_web.build_nights_payload()
+        self.assertEqual(payload, {"nights": ["noche de prueba"], "demo": None})
+
+    def test_endpoints_de_zonas_y_noches_responden_en_json(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), qasa_web.QasaHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urlopen(f"http://127.0.0.1:{server.server_port}/api/zones") as response:
+                zones = json.loads(response.read().decode("utf-8"))
+            self.assertEqual(zones[0]["name"], "Conococha")
+
+            with (
+                patch.object(
+                    qasa_web,
+                    "build_nights_payload",
+                    return_value={"nights": ["noche de prueba"], "demo": None},
+                ),
+                urlopen(f"http://127.0.0.1:{server.server_port}/api/nights") as response,
+            ):
+                nights = json.loads(response.read().decode("utf-8"))
+            self.assertEqual(nights["nights"], ["noche de prueba"])
+            self.assertIsNone(nights["demo"])
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join()
+
+    def test_rutas_del_producto_ganadero_y_vista_tecnica(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), qasa_web.QasaHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urlopen(f"http://127.0.0.1:{server.server_port}/") as response:
+                self.assertEqual(
+                    int(response.headers["Content-Length"]),
+                    qasa_web.GANADERO_PATH.stat().st_size,
+                )
+            with urlopen(f"http://127.0.0.1:{server.server_port}/main") as response:
+                self.assertEqual(
+                    int(response.headers["Content-Length"]),
+                    qasa_web.MAIN_PATH.stat().st_size,
+                )
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join()
+
+    def test_imagenes_de_producto_se_sirven_con_tipo_mime_correcto(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), qasa_web.QasaHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            for name, path in qasa_web.IMAGE_ASSETS.items():
+                with urlopen(f"http://127.0.0.1:{server.server_port}/images/{name}") as response:
+                    self.assertEqual(response.status, 200)
+                    expected_type = "image/webp" if path.suffix == ".webp" else "image/jpeg"
+                    self.assertEqual(response.headers.get_content_type(), expected_type)
+                    self.assertEqual(
+                        int(response.headers["Content-Length"]),
+                        path.stat().st_size,
+                    )
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join()
 
 
 if __name__ == "__main__":

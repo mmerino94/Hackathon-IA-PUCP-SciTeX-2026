@@ -41,6 +41,7 @@
       const mainTools = document.getElementById("main-tools");
       const paths = { home: "/main", window: "/ventana-horaria", stress: "/estres-termico" };
       let currentView = "home";
+      let navRetryCount = 0;
 
       function show(view, updateHistory = true) {
         if (!(view in paths)) return;
@@ -50,7 +51,7 @@
         mainTools.style.display = view === "home" ? "flex" : "none";
         const path = paths[view];
         if (frame.getAttribute("src") !== path) frame.src = path;
-        if (updateHistory) history.replaceState(null, "", view === "home" ? "/" : `/#${view}`);
+        if (updateHistory) history.replaceState(null, "", view === "home" ? "/portal" : `/portal#${view}`);
       }
 
       function addSectionButtons() {
@@ -60,6 +61,16 @@
           const header = doc && doc.querySelector(".q-header");
           if (!header) {
             mainTools.style.display = "flex";
+            if (navRetryCount < 20) {
+              navRetryCount += 1;
+              setTimeout(addSectionButtons, 150);
+            }
+            return;
+          }
+          navRetryCount = 0;
+          if (header.querySelector('a[href="/ventana-horaria"]')
+            && header.querySelector('a[href="/estres-termico"]')) {
+            mainTools.style.display = "none";
             return;
           }
           if (header.querySelector("#qasa-dss-nav")) return;
@@ -82,6 +93,7 @@
           const existingNav = header.querySelector(".q-hnav");
           if (existingNav) existingNav.after(nav);
           else header.appendChild(nav);
+          mainTools.style.display = "none";
         } catch {
           mainTools.style.display = "flex";
         }
@@ -94,7 +106,7 @@
             : path === "/estres-termico" ? "stress" : "home";
           mainTools.style.display = currentView === "home" ? "flex" : "none";
           if (currentView === "home") addSectionButtons();
-          history.replaceState(null, "", currentView === "home" ? "/" : `/#${currentView}`);
+          history.replaceState(null, "", currentView === "home" ? "/portal" : `/portal#${currentView}`);
         } catch {
           mainTools.style.display = "flex";
         }

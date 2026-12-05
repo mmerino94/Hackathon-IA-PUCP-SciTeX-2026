@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0C2340">
+<title>Qasa · Alerta de heladas</title>
+<link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAAE50lEQVR4Xu3dMXYTSxBGYZmExLnJvQUyEjL24CWwIBZA4NV4IXgJZBwjHzGMpFF1/z1dVd33OwQEo5FUc7tHls/j3d0/fj0AtT7UPhB4Q0CQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQECQFBQkCQEBAkBAQJAUFCQJAQECQEBAkBQUJAkBAQJAQEyYwBvb48SzPDwt3941cGgmoz7kCHA5tQM+xAkEy6A6GVqQPq8Gm6w1P4GvYW9vry/PD5yXe4Mxh2BzLWs+sOsevJgxgzIPuVe/j8ZD+4yE6njWbMgIzbz96CvIxdjRlQkT02oUm2n8OBgP5qu1XMUw8B/dP8qreNMixuYe9a3ciahxgcAbU0Wz1D3cL0i9dqE2r+oSqycXagJp85lIaKCi46OLJBAnK/HssXYEnZckwKgwTU8Hoom1AR9+ibGCGg5ZV4fXk+/rFMx37kNuPTrTSM3tEgv42/eAm3r9D5Q5bH23+ZvzpPURb2Zwkr/Q60sYuUbgyrU5U+vEJRbTGlD6ju5rIRxzEj46XVI9PP4Cv3Lcwy/fMULI862Shp+yY4icQ7kLGD1WHGR52UHl+hw1PsJ3FAdntcoYvnrHuibl8c7CFrQKWX6nh86aOOzh9Vd57jqaofG1PWgCr0uXLbH89PRa5KyrsJpQyoTwpLq+8qK370u3bL6/9e2koZkIuim2DRJ/fTFwcZY8oXULopG1+w8bBo8gXkqOgaF+1YPb81aCtZQEWX0F2uV1snU0AzXI/q7xq8ZAoIAaUJaJLt5/RFUcBWLkoT0GyyLJgcAWWZ5oRyBDSnFMsmQUAp5jit6AFNXk/8tx89IAQXOqD466+D4EMIHRDiixtQ8JXXU+RRxA0IS2EbChpQ2HlhJWhAOBdzUUUMKOakcFG4gKhnQ8DhhAsIucQKKOAKiybaiGIFhHQCBRRtbYUValCBAkJGUQIKtariizOuKAGhVJCGQgQUZBao4B8Q9VSLMDr/gJCac0AR1lBq7gN0DgjZeQbkvnrG4DtGz4AwALeAfNfNYByH6RYQ2vJqyCcgr3eL5hwCop6duAzWISCMpHdALqtkHv3H2zsgDKZrQP3Xx4Q6D7lrQBhPv4A6r4yZ9Rx1v4AwpE4B9VwT6PnP3ef+n+7CXacdCKMiIEgICBICgoSAICEgSAgIEgKChIAgISBICAgSAoKEgCAhIEgICBICgoSAICEgSAgIEgKC5HZAPz59lJ7hwBneDTnJGwEd37PyzjnD0ahz2Apo2U1dQ5xhWc/53+3CTvJqQOfFlDbEGa4VM9IkL/+HhRvv8Puv35Z1wxlu7jdjTPLCDrS9PiyrhzPcrMf4yTL+JNcB0Yfl2luOmWSS/wVkec/bs+MMlraWrk0syyT/BWR/xTN8NrSb/GeF94BK6xn+p9MiYX/GLlL3Lt4Cqqtn2RBnGPV7wpvufn75dvMg4Br+gSlIbv8yFdhAQJAQECQEBAkBQUJAkBAQJAQECQFB8gcBEwI6WPWCUAAAAABJRU5ErkJggg==">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Qasa">
+<meta name="description" content="Alerta de heladas para criadores de alpacas y ovinos de la puna de Áncash. La noche de su rebaño.">
+<meta property="og:title" content="Qasa · Alerta de heladas">
+<meta property="og:description" content="¿Hiela esta noche en su estancia? Aviso de heladas para la puna de Áncash.">
+
+
+<style>
+@font-face{font-family:'Instrument Serif';font-style:normal;font-weight:400;font-display:swap;src:url("/assets/ffbdea66-ba47-4518-8b6c-79540250d364") format("woff2");}
+@font-face{font-family:'Instrument Serif';font-style:italic;font-weight:400;font-display:swap;src:url("/assets/1819c8a8-78db-4705-afd7-43f2ecfc8e17") format("woff2");}
+@font-face{font-family:Manrope;font-style:normal;font-weight:400 800;font-display:swap;src:url("/assets/bd3b4a0c-7b3c-43f0-9e33-a5908f4758fa") format("woff2");}
+/* VOICE: un vecino que avisa — cálido, pausado, claro.
+   IDEA: la noche de su estancia; el paisaje de la puna cambia con el aviso.
+   PICTURE: escena SVG de cerro, pampa y alpacas (sereno / escarcha / cobertizo).
+   COLOUR y TYPE: azul noche andino, crema lana, ocre alpaca, rojo textil; Instrument Serif + Manrope.
+   LAYOUT: celular = escena arriba, qué hacer abajo; PC = escena grande a la izquierda.
+   MARCA: Qasa · «Alerta de heladas» · lema «La noche de su rebaño». Estas variables son la única fuente de color. */
+:root{
+  --qu-oscuro:#F5EFE6; --qu-noche:#D6E4F5;
+  --noche:#0C2340; --hielo:#7FB0E3; --azul:#1E5AA8; --lana:#F5EFE6; --lana-2:#EBE2D4; --ocre:#C98A4B; --alpaca:#69452E;
+  --textil:#A23B47; --ink:#1E1712; --ink-2:#4A3F36; --ink-3:#6E6257; --line:#E0D5C4;
+  --serif:'Instrument Serif',Georgia,serif; --sans:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--lana);color:var(--ink);font:18px/1.5 var(--sans);overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.qu{font-family:var(--sans);font-style:normal;font-weight:600;font-size:20px;opacity:1;letter-spacing:.1px}
+.guarda{height:12px;background:
+  linear-gradient(135deg,transparent 33%,var(--textil) 33% 50%,transparent 50% 83%,var(--textil) 83%) 0 0/24px 12px,
+  linear-gradient(45deg,transparent 33%,var(--ocre) 33% 50%,transparent 50% 83%,var(--ocre) 83%) 12px 0/24px 12px;opacity:.85}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;padding:12px max(18px,3vw);background:var(--noche);color:var(--lana)}
+.logo{display:flex;align-items:center;gap:10px;margin-right:auto;text-decoration:none;color:var(--lana)}
+.logo b{font:400 30px/1 var(--serif)}
+.logo .marca{display:flex;flex-direction:column;line-height:1.15;padding-left:10px;border-left:1px solid rgba(245,239,230,.3)}
+.logo .marca strong{font-size:15px;font-weight:800;color:var(--lana)}
+.logo .marca em{font-style:normal;font-size:12.5px;font-weight:600;color:#C9D6E4}
+.tech{color:#C9D6E4;font-size:14px;font-weight:700;text-decoration:none;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:9px 14px}
+.tech:hover{color:#fff;border-color:#fff}
+@media (max-width:520px){.logo .marca em{display:none}.logo .marca strong{font-size:14px}.tech{font-size:13px;padding:8px 11px;white-space:nowrap}.logo b{font-size:26px}}
+</style>
+<header class="top">
+  <a class="logo" href="/" aria-label="Qasa, inicio">
+    <svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><path d="M3 28 L13 10 L18 18 L22 12 L31 28 Z" fill="#F5EFE6"/><path d="M13 10 L16.5 16 L14.5 15 L13 17 L11.5 15 L10 15.5 Z M22 12 L25 17.5 L23 16.8 L21.6 18 L20.5 16.5 Z" fill="#0C2340"/></svg>
+    <b>Qasa</b><span class="marca"><strong>Alerta de heladas</strong><em>La noche de su rebaño</em></span>
+  </a>
+  <a class="tech" href="#tecnica" id="ir-tecnica">Vista técnica</a>
+</header>
+<div class="guarda" aria-hidden="true"></div>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:22px max(16px,3vw) 44px}
+.err{background:#FFF4E6;color:#8A4B0A;border:1px solid #F3D9BF;border-radius:16px;padding:16px;margin-bottom:16px}
+/* elegir estancia */
+.pick{background:#fff;border:1px solid var(--line);border-radius:28px;padding:clamp(22px,4vw,40px);display:grid;gap:6px}
+.pick .qu{font-size:22px;color:var(--alpaca)}
+.pick h1{margin:0;font:400 clamp(36px,5vw,56px)/1.05 var(--serif);text-wrap:balance}
+.pick p{margin:4px 0 18px;color:var(--ink-2)}
+.zones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.zones button{min-height:76px;padding:12px 14px;border-radius:20px;border:2px solid var(--line);background:var(--lana);font-weight:800;font-size:19px;text-align:left;display:flex;align-items:center;gap:12px}
+.zones button:hover,.zones button:focus-visible{border-color:var(--alpaca);outline:none;background:#fff}
+.zones button[aria-pressed=true]{border-color:var(--azul);background:#E8F0FA}
+.zones svg{flex:none}
+@media (max-width:900px){.zones{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.zones button{font-size:16.5px;min-height:66px;gap:8px;padding:10px}}
+</style>
+<main>
+  <div class="err" id="err" hidden></div>
+
+  <section class="pick" id="pick" hidden>
+    <span class="qu" lang="qu" data-qu="estancia"></span>
+    <h1>¿Dónde está su estancia?</h1>
+    <p>Elija el lugar más cercano. Lo recordaremos para la próxima vez.</p>
+    <div class="zones" id="zones"></div>
+  </section>
+
+<style>
+.where{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:16px}
+.hola{font-size:17px;color:var(--ink-2)}
+.hola b{color:var(--ink)}
+.btn-sec{border:2px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;font-weight:700;font-size:15px}
+.btn-sec:hover{border-color:var(--alpaca)}
+.demo{margin-left:auto;font-size:13px;font-weight:700;color:var(--ink-3);background:var(--lana-2);border-radius:999px;padding:6px 12px}
+@media (max-width:600px){.demo{margin-left:0}}
+.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.col{display:grid;gap:20px}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+/* la escena */
+.scene{position:relative;border-radius:30px;overflow:hidden;color:#fff;background:var(--noche);box-shadow:0 24px 48px -24px rgba(12,35,64,.55)}
+.scene .art{position:relative;width:100%;height:clamp(240px,52vh,620px);overflow:hidden;background:#1a2a44}
+@media (max-width:900px){.scene .art{height:clamp(200px,40vh,460px)}}
+@media (max-width:600px){.scene .art{height:clamp(190px,32vh,320px)}.hola{font-size:15px;flex:1 1 100%}.where{gap:8px;margin-bottom:12px}.btn-sec{padding:7px 12px;font-size:14px}.demo{font-size:12px;padding:5px 10px}main{padding-top:14px}}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 78%;transition:filter .8s}
+.art .tint,.art .fx{position:absolute;inset:0;width:100%;height:100%}
+.art .fx{z-index:2}.art .astro{z-index:2}
+.art .tint{transition:background .8s}
+.art .astro{position:absolute;top:6%;right:7%;width:22%;height:auto}
+/* tratamiento de color por nivel: la misma foto, otra hora del día */
+.art .tint{mix-blend-mode:multiply}
+.art .luz{position:absolute;inset:0;mix-blend-mode:soft-light;transition:background .8s}
+.art::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.38) 100%)}
+.lv0 .art img{filter:saturate(1.12) contrast(1.06) brightness(1.04)}
+.lv0 .tint{background:linear-gradient(to bottom,#FFE3BC 0%,#FFF1DC 45%,#FFFFFF 100%)}
+.lv0 .luz{background:radial-gradient(circle at 82% 12%,rgba(255,214,150,.95),rgba(255,190,110,.35) 35%,transparent 65%)}
+.lv1 .art img{filter:saturate(.8) contrast(1.08) brightness(.86)}
+.lv1 .tint{background:linear-gradient(to bottom,#6E74B8 0%,#B58AA0 40%,#D9A58C 62%,#8C88A8 100%)}
+.lv1 .luz{background:radial-gradient(circle at 82% 12%,rgba(255,230,210,.6),transparent 45%),linear-gradient(to bottom,transparent 50%,rgba(40,30,70,.5))}
+.lv2 .art img{filter:grayscale(.55) contrast(1.18) brightness(.82)}
+.lv2 .tint{background:linear-gradient(to bottom,#24407A 0%,#3C63A6 45%,#6C93CF 80%,#9FC0EA 100%)}
+.lv2 .luz{background:radial-gradient(circle at 82% 12%,rgba(220,235,255,.75),transparent 40%),linear-gradient(to bottom,rgba(5,12,35,.55),transparent 45%)}
+.lv3 .art img{filter:grayscale(.7) contrast(1.22) brightness(.7)}
+.lv3 .tint{background:linear-gradient(to bottom,#14264F 0%,#2A4682 45%,#5476B4 80%,#8FB0E0 100%)}
+.lv3 .luz{background:radial-gradient(circle at 82% 12%,rgba(220,235,255,.6),transparent 38%),linear-gradient(to bottom,rgba(2,6,22,.7),transparent 50%)}
+.scene .txt{padding:clamp(18px,3.2vw,30px);padding-top:clamp(14px,2vw,20px)}
+.lv0 .txt{background:#7A5A34}.lv1 .txt{background:#3B4767}.lv2 .txt{background:#0F2649}.lv3 .txt{background:#0A1430}
+.sticky{position:sticky;top:16px}@media (max-width:900px){.sticky{position:static}}
+.scene .qu{font-size:22px;display:block;color:var(--qu-oscuro);margin-bottom:4px}
+.lv2 .qu,.lv3 .qu{color:var(--qu-noche)}
+.scene h1{margin:2px 0 0;font:400 clamp(42px,6.4vw,72px)/1 var(--serif);letter-spacing:-.5px;text-wrap:balance}
+.scene h1 em{color:var(--hielo)}
+.scene .sure{margin-top:8px;font-weight:700;font-size:clamp(17px,2vw,20px)}
+.temp{display:flex;align-items:flex-end;gap:16px;margin-top:14px}
+.temp .t{font:400 clamp(64px,9vw,96px)/.85 var(--serif);letter-spacing:-2px}
+.temp .h{font-weight:700;font-size:17px;padding-bottom:6px}
+.temp .h small{display:block;font-weight:600;opacity:.85;font-size:15px}
+.lv3 h1 em{color:#F2B8BE}
+.lv0 h1 em,.lv1 h1 em{color:#FFE2A8}
+@keyframes titila{0%,100%{opacity:.25}50%{opacity:1}}
+.star{animation:titila 4s ease-in-out infinite}
+@keyframes escarcha{from{opacity:0}to{opacity:1}}
+.frost{animation:escarcha 2.4s ease-out both}
+
+.listen{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:0;border-radius:22px;padding:18px;background:var(--alpaca);color:var(--lana);font-weight:800;font-size:19px;box-shadow:0 10px 22px -12px rgba(105,69,46,.7)}
+.listen:hover{background:#7A5238}
+.listen .qu{font-size:22px;color:var(--qu-oscuro)}
+.listen[aria-pressed=true]{background:var(--noche)}
+</style>
+  <section id="app" hidden>
+    <div class="where">
+      <div class="hola" id="hola"></div>
+      <button class="btn-sec" id="change">Cambiar de lugar</button>
+      <span class="demo" id="demo" hidden>Demostración · pronóstico de julio 2024</span>
+    </div>
+
+    <div class="layout">
+      <div class="col sticky">
+        <div class="scene" id="scene" aria-live="polite">
+          <div class="art" id="art" role="img" aria-label="Alpacas pastando en la puna">
+            <img src="/images/qasa_ganadero.webp" alt="" width="720" height="1280" decoding="async">
+            <div class="tint"></div><div class="luz"></div>
+            <svg class="fx" id="fx" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <svg class="astro" id="astro" viewBox="0 0 100 100" aria-hidden="true"></svg>
+          </div>
+          <div class="txt">
+            <span class="qu" lang="qu" id="s-qu"></span>
+            <h1 id="s-title">—</h1>
+            <div class="sure" id="s-sure"></div>
+            <div class="temp"><div class="t" id="s-temp">—</div><div class="h" id="s-hour"></div></div>
+          </div>
+        </div>
+        <button class="listen" id="listen" type="button" aria-pressed="false">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/></svg>
+          <span id="listen-t">Escuchar el aviso</span><span class="qu" lang="qu" data-qu="escuchar"></span>
+        </button>
+      </div>
+
+<style>
+.card{background:#fff;border:1px solid var(--line);border-radius:26px;padding:clamp(18px,3vw,26px)}
+.card h2{margin:0 0 14px;font:400 clamp(30px,3.4vw,38px)/1.05 var(--serif)}
+.card h2 .qu{display:block;font-size:20px;color:var(--alpaca);margin-bottom:4px}
+.steps{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.steps li{display:flex;gap:16px;align-items:center;padding:14px;border-radius:20px;background:var(--lana)}
+.steps .ico{flex:none;width:64px;height:64px;border-radius:18px;background:#fff;display:grid;place-items:center;border:1px solid var(--line)}
+.steps b{display:block;font-size:20px;line-height:1.25}
+.steps .txt{color:var(--ink-2);font-size:17px}
+.steps .qu{display:block;color:var(--alpaca);font-size:18px;line-height:1.2;margin-bottom:2px}
+/* la noche como un cerro */
+.ridge{display:block;width:100%;height:auto}
+.tsum{margin:0 0 6px;font-size:16px;color:var(--ink-2)}
+.tbig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.tbig div{background:var(--lana);border-radius:18px;padding:12px 14px}
+.tbig small{display:block;font-size:14px;font-weight:700;color:var(--ink-3)}
+.tbig b{display:block;font:400 clamp(28px,3.2vw,34px)/1.05 var(--serif);color:var(--ink)}
+.tbig .dura{grid-column:1/-1;background:#E8F0FA}
+.tbig .dura b{font-size:28px;color:var(--azul)}
+.tbig .no{grid-column:1/-1}
+.tkey{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px;font-size:15px;color:var(--ink-2)}
+.tkey span{display:inline-flex;align-items:center;gap:8px}
+.tkey i{width:16px;height:16px;border-radius:5px;display:inline-block}
+.next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.next button{border:2px solid var(--line);background:var(--lana);border-radius:20px;padding:12px 8px 14px;text-align:center}
+.next button:hover{border-color:var(--alpaca)}
+.mini{position:relative;display:block;width:84px;height:58px;margin:0 auto 8px;border-radius:14px;overflow:hidden}
+.mini img{width:100%;height:100%;object-fit:cover;object-position:50% 72%}
+.mini i{position:absolute;inset:0}
+.mini.lv0 img{filter:sepia(.2)}.mini.lv0 i{background:rgba(255,190,110,.25)}
+.mini.lv1 img{filter:brightness(.7) saturate(.7)}.mini.lv1 i{background:rgba(60,62,120,.45)}
+.mini.lv2 img{filter:brightness(.45) saturate(.4)}.mini.lv2 i{background:rgba(10,30,70,.6)}
+.mini.lv3 img{filter:brightness(.33) saturate(.3)}.mini.lv3 i{background:rgba(4,10,30,.7)}
+.next b{display:block;font-size:16px}
+.next span{font-size:14px;color:var(--ink-3);font-weight:700}
+.tg{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;border-radius:22px;padding:18px;background:linear-gradient(120deg,#2AABEE,#1B7FB3);color:#fff;font-weight:800;font-size:19px;text-decoration:none}
+.tg .w{width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}
+.tgnote{margin:10px 0 0;text-align:center;color:var(--ink-3);font-size:15px}
+.foot{margin:26px 0 0;text-align:center;color:var(--ink-3);font-size:14px}
+.foot a{color:var(--ink-3)}
+.foot .nota{color:var(--ink-2);font-style:italic}
+</style>
+      <div class="col">
+        <div class="card">
+          <h2><span class="qu" lang="qu" data-qu="hacer"></span>Qué hacer</h2>
+          <ol class="steps" id="steps"></ol>
+        </div>
+        <div class="card">
+          <h2><span class="qu" lang="qu" data-qu="noche"></span>Así será la noche</h2>
+          <div class="tbig" id="t-big"></div>
+          <p class="tsum" id="t-sum"></p>
+          <svg class="ridge" id="ridge" viewBox="0 0 560 170" role="img"></svg>
+          <div class="tkey"><span><i style="background:#D9CDBB"></i>No hiela</span><span><i style="background:#7FB0E3"></i>Hiela</span><span><i style="background:#1E5AA8"></i>Hiela fuerte</span></div>
+        </div>
+        <div class="card">
+          <h2><span class="qu" lang="qu" data-qu="proximas"></span>Las próximas noches</h2>
+          <div class="next" id="next"></div>
+        </div>
+        <div id="tgbox">
+          <div class="tg" style="cursor:default" aria-disabled="true">
+            <span class="w"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="#229ED9" d="M21.9 3.6 2.8 10.9c-1.3.5-1.3 1.3-.2 1.6l4.9 1.5 1.9 5.8c.2.6.1.8.7.8.5 0 .7-.2 1-.5l2.4-2.3 4.9 3.6c.9.5 1.5.2 1.8-.8l3.2-15.2c.3-1.3-.5-1.9-1.5-1.8ZM9 13.7l9.5-6c.4-.3.8-.1.5.2l-7.9 7.1-.3 3.3L9 13.7Z"/></svg></span>
+            Muy pronto: este aviso en su celular
+          </div>
+          <p class="tgnote">Por Telegram, gratis, cada tarde a las 5.</p>
+        </div>
+      </div>
+    </div>
+    <p class="foot">Alerta de heladas Qasa calcula la helada cada 3 km con inteligencia artificial y la ajusta con estaciones del SENAMHI.<br><span class="nota">Las frases en quechua son un borrador por validar con hablantes de Áncash. Foto referencial de la puna, archivo del equipo.</span></p>
+  </section>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- alpaca de perfil (mira a la derecha) -->
+    <symbol id="alp" viewBox="0 0 60 60">
+      <rect x="12" y="38" width="4.5" height="18" rx="2.2" fill="currentColor"/><rect x="19" y="40" width="4.5" height="16" rx="2.2" fill="currentColor"/>
+      <rect x="29" y="40" width="4.5" height="16" rx="2.2" fill="currentColor"/><rect x="36" y="38" width="4.5" height="18" rx="2.2" fill="currentColor"/>
+      <ellipse cx="25" cy="33" rx="19" ry="12" fill="currentColor"/>
+      <circle cx="11" cy="27" r="6" fill="currentColor"/><circle cx="19" cy="23.5" r="6.5" fill="currentColor"/><circle cx="28" cy="23" r="6.5" fill="currentColor"/><circle cx="36" cy="26" r="6" fill="currentColor"/>
+      <rect x="37" y="9" width="10" height="26" rx="5" fill="currentColor"/>
+      <circle cx="38" cy="18" r="4.5" fill="currentColor"/><circle cx="46" cy="22" r="4.5" fill="currentColor"/>
+      <ellipse cx="46" cy="9" rx="6.5" ry="5.5" fill="currentColor"/>
+      <path d="M41.5 6 L42 0.5 L45 5 Z M46.5 5 L49 0.5 L49.8 6 Z" fill="currentColor"/>
+      <ellipse cx="51" cy="11" rx="3" ry="2.6" fill="#000" opacity=".18"/>
+      <circle cx="47.5" cy="8" r="1.2" fill="#1E1712"/>
+    </symbol>
+  </defs>
+</svg>
+
+<script>
+window.QASA_MINI = "/images/qasa_ganadero_mini.webp";
+</script>
+
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  // ------------------------------------------------------------------ quechua (BORRADOR: validar con hablantes de quechua ancashino)
+  const QU = {
+    estancia: "Maychaw kanki?",
+    escuchar: "Uyariy",
+    hacer: "Ima rurana",
+    noche: "Kanan tuta",
+    proximas: "Shamuq tutakuna",
+    paso: {   // subtítulos de «Qué hacer»
+      antes: "Manaraq tutayaptin",            // antes de que oscurezca
+      heno: "Mikunanta yakuntawan churay",    // ponga su comida y su agua
+      desde: "Inti yarqamuptinna",            // cuando ya salió el sol
+      espere: "Inti yarqamunanta shuyay",     // espere a que salga el sol
+      noGuardar: "Manam uywaykikunata wichqanaykitsu", // no necesita encerrar a sus animales
+      mañana: "Paqarin willakuyta rikaykuy",  // mire el aviso mañana
+    },
+    nivel: { "Sin aviso": "Kanan tutaqa manam qasanqatsu", "Atención": "Kanan tuta qasanman", "Helada": "Kanan tuta qasanqa", "Helada fuerte": "Kanan tuta sinchi qasa" },
+  };
+  document.querySelectorAll("[data-qu]").forEach((e) => { e.textContent = QU[e.dataset.qu] || ""; });
+
+  const CORTO = { "Puna de Cátac (Pachacoto)": "Puna de Cátac", "Cordillera Negra (Punta Callán)": "Punta Callán" };
+  const corto = (z) => CORTO[z] || z;
+  const DIAS = { lun: "lunes", mar: "martes", "mié": "miércoles", jue: "jueves", vie: "viernes", "sáb": "sábado", dom: "domingo" };
+  const MESES = { ene: "enero", feb: "febrero", mar: "marzo", abr: "abril", may: "mayo", jun: "junio", jul: "julio", ago: "agosto", set: "setiembre", oct: "octubre", nov: "noviembre", dic: "diciembre" };
+  const NIV = {
+    "Sin aviso":     { c: "lv0", t: "Esta noche <em>no hiela</em>", corto: "No hiela" },
+    "Atención":      { c: "lv1", t: "Esta noche <em>puede helar</em>", corto: "Puede helar" },
+    "Helada":        { c: "lv2", t: "Esta noche <em>hiela</em>", corto: "Hiela" },
+    "Helada fuerte": { c: "lv3", t: "Esta noche <em>hiela fuerte</em>", corto: "Hiela fuerte" },
+  };
+  const seguro = (p) => p >= 0.9 ? "Es casi seguro que hiele." : p >= 0.6 ? "Es muy probable que hiele." : p >= 0.3 ? "Puede que hiele." : "Es poco probable que hiele.";
+  const grados = (v) => (Math.round(v) < 0 ? "−" : "") + Math.abs(Math.round(v)) + "°";
+  function horaDicha(h) {
+    const n = (h % 12) || 12;
+    if (h === 0) return "12 de la noche";
+    if (h < 6) return `${n} de la madrugada`;
+    if (h < 12) return `${n} de la mañana`;
+    if (h === 12) return "12 del día";
+    if (h < 19) return `${n} de la tarde`;
+    return `${n} de la noche`;
+  }
+  const hDe = (s) => s ? parseInt(s, 10) : null;
+  const nocheLarga = (et) => et.replace(/\b(lun|mar|mié|jue|vie|sáb|dom)\b/g, (d) => DIAS[d]).replace(/ (ene|feb|mar|abr|may|jun|jul|ago|set|oct|nov|dic)$/, (m, x) => ` de ${MESES[x]}`);
+  const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const leer = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const saludo = () => { const h = new Date().getHours(); return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"; };
+
+  const st = { zones: [], zone: leer("qasa-zona"), night: null, demo: null, nights: [], f: null };
+  async function api(url) { const r = await fetch(url); const d = await r.json(); if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`); return d; }
+  function fallo(e) { $("err").hidden = false; $("err").textContent = "No pudimos cargar el aviso. Revise su conexión e intente de nuevo. (" + e.message + ")"; }
+
+  // ------------------------------------------------------------------ escenas
+  const PAL = [
+    { cielo: ["#F3C98B", "#E9A86B", "#7E9CC1"], cerroL: "#8E7E9F", cerroC: "#5F6E8C", nieve: "#FFF6EA", pampa: ["#D7A962", "#B9874A"], alp: ["#F3E7D7", "#C9A27A", "#8A6345"], astro: "sol" },
+    { cielo: ["#D99A78", "#7E7FA6", "#344C78"], cerroL: "#56627F", cerroC: "#3A4766", nieve: "#E9EEF6", pampa: ["#A48457", "#7D6340"], alp: ["#EDE1D1", "#BF9A74", "#80593D"], astro: "luna-baja" },
+    { cielo: ["#24467A", "#112C55", "#071A36"], cerroL: "#2C4269", cerroC: "#1C2E50", nieve: "#DCE8F7", pampa: ["#4E6A8F", "#344E72"], alp: ["#D9D2C8", "#A88E73", "#6E513A"], astro: "luna" },
+    { cielo: ["#16294D", "#0A1834", "#040B1C"], cerroL: "#1D2E4F", cerroC: "#122240", nieve: "#C9DBF2", pampa: ["#3A587F", "#253E62"], alp: ["#CFC8BE", "#9E8670", "#654A36"], astro: "luna" },
+  ];
+  function efectos(lv) {   // estrellas en el cielo y escarcha sobre el pasto, encima de la foto
+    let fx = "", astro = "";
+    if (lv >= 1) for (let i = 0; i < (lv >= 2 ? 70 : 22); i++) {
+      const az = (k) => { const v = Math.sin(k) * 43758.5453; return v - Math.floor(v); }; const x = az(i * 12.99 + 1) * 100, y = az(i * 78.23 + 3) * 16, r = (i % 3) * 0.12 + 0.18;
+      fx += `<ellipse class="star" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${r}" ry="${r}" fill="#fff" style="animation-delay:${(i % 7) * .6}s"/>`;
+    }
+    if (lv >= 2) {
+      fx += `<g class="frost">`;
+      for (let i = 0; i < (lv === 3 ? 90 : 50); i++) { const x = (i * 23.7) % 100, y = 80 + (i * 7.3) % 20; fx += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width=".35" height=".35" fill="#F2F8FF" opacity="${(.5 + (i % 5) * .1).toFixed(2)}"/>`; }
+      fx += `<rect x="0" y="70" width="100" height="30" fill="url(#esc)" opacity="${lv === 3 ? .38 : .24}" style="mix-blend-mode:screen"/></g>`;
+      fx = `<defs><linearGradient id="esc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DDEBFF" stop-opacity="0"/><stop offset="1" stop-color="#DDEBFF"/></linearGradient></defs>` + fx;
+    }
+    if (lv === 0) astro = `<circle cx="50" cy="50" r="40" fill="#FFE2A8" opacity=".25"/><circle cx="50" cy="50" r="22" fill="#FFE9BE"/>`;
+    else astro = `<circle cx="50" cy="50" r="42" fill="#fff" opacity=".12"/><circle cx="50" cy="50" r="22" fill="#F4F1E6"/><circle cx="61" cy="43" r="20" fill="${lv === 1 ? "#3E4F7E" : "#0E2450"}"/>`;
+    return { fx, astro };
+  }
+  // íconos propios (trazo marrón, relleno crema)
+  const ICO = {
+    cobertizo: `<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#69452E" stroke-width="2.4" stroke-linejoin="round"><path d="M4 18 L20 6 L36 18" /><path d="M8 16 V34 H32 V16" fill="#F5EFE6"/><path d="M16 34 V24 H24 V34" fill="#C98A4B"/></svg>`,
+    heno: `<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#69452E" stroke-width="2.4" stroke-linecap="round"><rect x="6" y="14" width="28" height="18" rx="4" fill="#E9C77E"/><path d="M6 21 H34 M13 14 V32 M27 14 V32"/><path d="M10 14 l-2 -6 M20 14 l0 -7 M30 14 l2 -6"/></svg>`,
+    sol: `<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#69452E" stroke-width="2.4" stroke-linecap="round"><path d="M6 30 H34"/><path d="M12 30 a8 8 0 0 1 16 0" fill="#FFD98A"/><path d="M20 12 v4 M9 17 l3 3 M31 17 l-3 3"/></svg>`,
+    cria: `<svg width="40" height="40" viewBox="0 0 60 60"><use href="#alp" width="60" height="60" style="color:#C98A4B"/></svg>`,
+    ojo: `<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#69452E" stroke-width="2.4"><path d="M4 20 C10 10 30 10 36 20 C30 30 10 30 4 20Z" fill="#F5EFE6"/><circle cx="20" cy="20" r="5" fill="#69452E"/></svg>`,
+    bien: `<svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#3E7A4E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="20" r="15" fill="#E6F0E2" stroke-width="2.4"/><path d="M13 20 l5 5 l9 -10"/></svg>`,
+  };
+
+  // ------------------------------------------------------------------ elegir estancia
+  function pintarZonas() {
+    $("zones").replaceChildren(...st.zones.map((z) => {
+      const b = document.createElement("button"); b.type = "button";
+      b.innerHTML = `<svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true"><path d="M1 25 L11 7 L16 15 L21 9 L33 25Z" fill="#69452E"/><path d="M11 7 L14 12 L12 11.5 L11 13 L9.5 11.5Z M21 9 L24 13.5 L22 13 L21 14 L19.5 13Z" fill="#F5EFE6"/></svg>`;
+      b.append(corto(z.name));
+      b.setAttribute("aria-pressed", String(z.name === st.zone));
+      b.addEventListener("click", () => { st.zone = z.name; guardar("qasa-zona", z.name); mostrar(); });
+      return b;
+    }));
+  }
+  $("change").addEventListener("click", () => { detener(); pintarZonas(); $("app").hidden = true; $("pick").hidden = false; window.scrollTo(0, 0); });
+
+  // ------------------------------------------------------------------ el aviso
+  async function mostrar() {
+    detener();
+    $("pick").hidden = true; $("app").hidden = false;
+    try {
+      const q = (n) => `/api/forecast?zone=${encodeURIComponent(st.zone)}&night=${n}`;
+      const f = await api(q(st.night)); st.f = f; pintar(f);
+      const sig = [1, 2, 3].map((k) => st.night + k).filter((n) => n < st.nights.length);
+      pintarProximas(await Promise.all(sig.map((n) => api(q(n)))));
+      $("err").hidden = true;
+    } catch (e) { fallo(e); }
+  }
+
+  function pintar(f) {
+    const lv = ["Sin aviso", "Atención", "Helada", "Helada fuerte"].indexOf(f.risk), n = NIV[f.risk], noche = nocheLarga(f.night);
+    $("hola").innerHTML = `${saludo()}. Esta es la ${noche} en <b></b>.`;
+    $("hola").querySelector("b").textContent = corto(f.zone);
+    $("demo").hidden = st.night !== st.demo;
+    $("scene").className = "scene " + n.c;
+    const e = efectos(lv); $("fx").innerHTML = e.fx; $("astro").innerHTML = e.astro;
+    $("art").setAttribute("aria-label", lv >= 2 ? "Alpacas en la puna de noche, con escarcha en el pasto" : lv === 1 ? "Alpacas en la puna al anochecer" : "Alpacas pastando en la puna por la tarde");
+    $("s-qu").textContent = QU.nivel[f.risk];
+    $("s-title").innerHTML = n.t;
+    $("s-sure").textContent = seguro(f.probability0);
+    $("s-temp").textContent = grados(f.minimumC);
+    $("s-hour").innerHTML = `Lo más frío<small>a las ${horaDicha(f.minimumHour)}</small>`;
+
+    const v = f.window, hiela = f.risk !== "Sin aviso", salida0 = hDe(v.safeExit), salida = salida0 !== null && salida0 < 6 ? 6 : salida0;   // nunca antes de las 6 a. m.
+    const pasos = hiela ? [
+      [f.risk === "Atención" ? ICO.cobertizo : ICO.cria, "Antes de las 6 de la tarde", QU.paso.antes, f.risk === "Atención" ? "Tenga listo el cobertizo por si baja más la temperatura." : f.risk === "Helada fuerte" ? "Encierre a todo el rebaño en el cobertizo y abrigue a las crías." : "Guarde a las crías y a las hembras preñadas en el cobertizo."],
+      [ICO.heno, "Deje heno y agua cerca", QU.paso.heno, f.risk === "Helada fuerte" ? "Tape el agua para que no se congele en la madrugada." : "Así el rebaño come sin salir al frío de la madrugada."],
+      [ICO.sol, salida ? `Desde las ${horaDicha(salida)}` : "Espere a que salga el sol", salida ? QU.paso.desde : QU.paso.espere, salida ? "Ya puede sacar al rebaño a pastar." : "El frío sigue al amanecer: saque al rebaño cuando el sol caliente."],
+    ] : [
+      [ICO.bien, "No necesita guardar al rebaño", QU.paso.noGuardar, "Esta noche no se espera helada en su zona."],
+      [ICO.ojo, "Revise el aviso mañana", QU.paso.mañana, "En la puna las noches cambian rápido: mírelo cada tarde."],
+    ];
+    $("steps").innerHTML = pasos.map(([i, b, q, t]) => `<li><span class="ico" aria-hidden="true">${i}</span><div><span class="qu" lang="qu">${q}</span><b>${b}</b><span class="txt">${t}</span></div></li>`).join("");
+    dibujarCerro(f);
+  }
+
+  // la noche como el perfil de un cerro: de la luna (7 p. m.) al sol (8 a. m.)
+  function dibujarCerro(f) {
+    const T = f.timeline.map((p) => p.temperatureC), n = T.length, W = 560, x0 = 46, x1 = W - 46, base = 120;
+    const x = (i) => x0 + i * (x1 - x0) / (n - 1);
+    const lo = Math.min(...T, -4), hi = Math.max(...T, 4), y = (t) => 30 + (hi - t) * (base - 40) / (hi - lo);
+    let s = "";
+    T.forEach((t, i) => {
+      const w = (x1 - x0) / (n - 1), c = t <= -3 ? "#1E5AA8" : t <= 0 ? "#7FB0E3" : "#D9CDBB";
+      s += `<rect x="${(x(i) - w / 2 + 1.5).toFixed(1)}" y="${base + 8}" width="${(w - 3).toFixed(1)}" height="14" rx="5" fill="${c}"><title>${horaDicha(parseInt(f.timeline[i].time, 10))}: ${grados(t)}</title></rect>`;
+    });
+    const linea = T.map((t, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(t).toFixed(1)}`).join(" ");
+    s += `<path d="${linea} L${x1} ${base} L${x0} ${base} Z" fill="#EBE2D4"/>`;
+    s += `<line x1="${x0}" x2="${x1}" y1="${y(0)}" y2="${y(0)}" stroke="#1E5AA8" stroke-dasharray="4 5" stroke-width="1.5"/><text x="${x0 - 6}" y="${y(0) + 4}" text-anchor="end" font-size="12" font-weight="800" fill="#1E5AA8" font-family="Manrope,sans-serif">0°</text>`;
+    s += `<path d="${linea}" fill="none" stroke="#69452E" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const k = T.indexOf(Math.min(...T));
+    s += `<circle cx="${x(k)}" cy="${y(T[k])}" r="6" fill="#1E5AA8" stroke="#fff" stroke-width="2.5"/><text x="${x(k)}" y="${y(T[k]) + 24}" text-anchor="middle" font-size="15" font-weight="800" fill="#1E1712" font-family="Manrope,sans-serif">${grados(T[k])}</text>`;
+    s += `<circle cx="20" cy="${base - 6}" r="12" fill="#F4F1E6" stroke="#69452E" stroke-width="2"/><circle cx="26" cy="${base - 10}" r="10" fill="#fff"/>`;
+    s += `<circle cx="${W - 20}" cy="${base - 6}" r="11" fill="#FFD98A" stroke="#69452E" stroke-width="2"/>`;
+    [[0, "7 p. m."], [5, "12 a. m."], [9, "4 a. m."], [13, "8 a. m."]].forEach(([i, t]) => { s += `<text x="${x(i)}" y="${base + 42}" text-anchor="middle" font-size="14" font-weight="700" fill="#6E6257" font-family="Manrope,sans-serif">${t}</text>`; });
+    // tramos con T ≤ 0 °C (pueden ser varios si la temperatura sube y vuelve a bajar)
+    const tramos = []; let ini = -1;
+    T.forEach((t, i) => { if (t <= 0 && ini < 0) ini = i; if ((t > 0 || i === n - 1) && ini >= 0) { tramos.push([ini, t <= 0 ? i : i - 1]); ini = -1; } });
+    const hh = (i) => parseInt(f.timeline[i].time, 10);
+    if (tramos.length) {
+      const i0 = tramos[0][0], i1 = tramos[tramos.length - 1][1], fin = Math.min(i1 + 1, n - 1), alAmanecer = i1 === n - 1;
+      [[i0, "Empieza"], [fin, alAmanecer ? "Sigue al amanecer" : "Termina"]].forEach(([i, t], k) => {
+        s += `<line x1="${x(i)}" x2="${x(i)}" y1="14" y2="${base + 4}" stroke="#1E5AA8" stroke-width="2"/><text x="${x(i) + (k ? -5 : 5)}" y="12" text-anchor="${k ? "end" : "start"}" font-size="13" font-weight="800" fill="#1E5AA8" font-family="Manrope,sans-serif">${t}</text>`;
+      });
+      const horas = T.filter((t) => t <= 0).length;
+      const finTxt = alAmanecer ? `Sigue a las ${horaDicha(hh(i1))}` : `Termina a las ${horaDicha((hh(i1) + 1) % 24)}`;
+      $("t-big").innerHTML = `<div><small>Empieza a helar</small><b>a las ${horaDicha(hh(i0))}</b></div><div><small>${alAmanecer ? "Al amanecer" : "Deja de helar"}</small><b>${finTxt.replace(/^(Termina|Sigue) /, "")}</b></div><div class="dura"><small>Duración</small><b>Dura unas ${horas} hora${horas === 1 ? "" : "s"}</b></div>`;
+      $("t-sum").textContent = tramos.length > 1
+        ? `Con una pausa: hiela en ${tramos.length} tramos (${tramos.map(([a, b]) => `${horaDicha(hh(a))} a ${horaDicha((hh(b) + 1) % 24)}`).join("; ")}).`
+        : `${finTxt.startsWith("Sigue") ? "La helada sigue al amanecer." : "Una sola helada, sin pausas."}`;
+    } else {
+      const k2 = T.indexOf(Math.min(...T));
+      const casi = f.risk !== "Sin aviso";   // el pronóstico no baja de 0 °C, pero queda muy cerca
+      $("t-big").innerHTML = `<div class="no"><small>Esta noche</small><b>${casi ? "Puede helar" : "No hiela esta noche"}</b></div><div class="dura"><small>Lo más frío</small><b>${grados(T[k2])} a las ${horaDicha(hh(k2))}</b></div>`;
+      $("t-sum").textContent = casi ? "La temperatura queda muy cerca de 0 grados: esté atento." : "La temperatura no baja de 0 grados en toda la noche.";
+    }
+    $("ridge").innerHTML = s;
+    $("ridge").setAttribute("aria-label", $("t-sum").textContent);
+  }
+
+  function pintarProximas(lista) {
+    const dia = (et) => { const m = et.match(/noche del (\S+) (\d+)/); return m ? `${(DIAS[m[1]] || m[1]).replace(/^./, (c) => c.toUpperCase())} ${m[2]}` : et; };
+    if (!lista.length) { $("next").innerHTML = "<p style='margin:0;color:#6E6257'>No hay más noches en este pronóstico.</p>"; return; }
+    $("next").replaceChildren(...lista.map((f) => {
+      const lv = ["Sin aviso", "Atención", "Helada", "Helada fuerte"].indexOf(f.risk), b = document.createElement("button"); b.type = "button";
+      b.innerHTML = `<span class="mini lv${lv}" aria-hidden="true"><img src="${window.QASA_MINI}" alt=""><i></i></span><b>${dia(f.night)}</b><span>${NIV[f.risk].corto} · ${grados(f.minimumC)}</span>`;
+      b.addEventListener("click", () => { st.night = f.nightIndex; mostrar(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+      return b;
+    }));
+  }
+
+  // ------------------------------------------------------------------ escuchar
+  // 1) audio pregenerado con voz neuronal (audio/<zona>_<noche>.mp3, ver scripts/generar_audios.py)
+  // 2) si no existe o falla, la voz del navegador lee el mismo guion
+  const UNI = ["cero", "un", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince"];
+  const HOR = ["doce", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once"];
+  const HABLADO = { "Puna de Cátac (Pachacoto)": "la puna de Cátac", "Cordillera Negra (Punta Callán)": "Punta Callán", "Laguna Parón": "la laguna Parón" };
+  const gradosDichos = (v) => { const n = Math.round(v), a = Math.abs(n); if (!n) return "cero grados"; return (a === 1 ? "un grado" : `${UNI[a] || a} grados`) + (n < 0 ? " bajo cero" : ""); };
+  const horaHablada = (h, conA = true) => { const uno = h % 12 === 1, art = conA ? (uno ? "a la" : "a las") : (uno ? "la" : "las"), p = h === 0 ? "de la noche" : h < 6 ? "de la madrugada" : h < 12 ? "de la mañana" : h === 12 ? "del día" : h < 19 ? "de la tarde" : "de la noche"; return `${art} ${HOR[h % 12]} ${p}`; };
+  function guion(f) {   // mismo texto que scripts/generar_audios.py
+    const r = f.risk, zona = HABLADO[f.zone] || f.zone;
+    const que = { "Sin aviso": "no va a helar", "Atención": "puede helar", "Helada": "sí va a helar", "Helada fuerte": "va a helar fuerte" }[r];
+    const t = [`Buenas tardes. Esta noche en ${zona} ${que}.`, `Lo más frío, ${horaHablada(f.minimumHour)}: ${gradosDichos(f.minimumC)}.`];
+    if (r === "Sin aviso") t.push("No necesita guardar al rebaño.");
+    else {
+      t.push(r === "Atención" ? "Antes de las seis, tenga listo el cobertizo." : r === "Helada fuerte" ? "Antes de las seis, encierre a todo el rebaño y abrigue a las crías." : "Antes de las seis, guarde a las crías y a las hembras preñadas.");
+      t.push("Deje heno y agua cerca.");
+      const sal = f.window.safeExit;
+      const hs = sal ? parseInt(sal, 10) : null;
+      t.push(hs !== null && hs < 6 ? "Saque al rebaño cuando amanezca." : sal ? `Saque al rebaño desde ${horaHablada(hs, false)}.` : "Saque al rebaño cuando el sol caliente.");
+    }
+    t.push("Cuídese, vecino.");
+    return t.join(" ");
+  }
+  const slugZona = (z) => z.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const L = $("listen");
+  function estado(on) { L.setAttribute("aria-pressed", String(on)); $("listen-t").textContent = on ? "Detener" : "Escuchar el aviso"; }
+  function detener() {
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    estado(false);
+  }
+  // Voz del navegador como respaldo: se elige la más natural disponible y se lee frase por frase con pausas.
+  // Las voces «Natural/Online» (Edge) y «Google» (Chrome) son neuronales y suenan mucho menos robóticas.
+  function mejorVoz() {
+    const es = speechSynthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith("es"));
+    const puntos = (v) => {
+      let p = 0; const n = v.name.toLowerCase(), l = v.lang.toLowerCase();
+      if (/natural|online|neural/.test(n)) p += 50;               // voces neuronales
+      if (/google/.test(n)) p += 25;
+      if (/(alex|jorge|gonzalo|alonso|pablo|diego|raul|tomas|andres|male|hombre)/.test(n)) p += 15;   // masculinas
+      if (l === "es-pe") p += 12; else if (/es-(mx|co|us|419|ar|cl)/.test(l)) p += 8;           // latinoamericanas
+      if (/(helena|laura|monica|paulina|sabina|female|mujer)/.test(n)) p -= 10;
+      return p;
+    };
+    return es.sort((a, b) => puntos(b) - puntos(a))[0] || null;
+  }
+  if ("speechSynthesis" in window) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+  function hablarNavegador(texto) {
+    if (!("speechSynthesis" in window)) { estado(false); return; }
+    const voz = mejorVoz(), natural = voz && /natural|online|neural|google/i.test(voz.name);
+    const frases = texto.split(/(?<=[.:])\s+/).filter(Boolean);
+    estado(true);
+    frases.forEach((fr, i) => {
+      const u = new SpeechSynthesisUtterance(fr);
+      u.lang = voz ? voz.lang : "es-PE"; if (voz) u.voice = voz;
+      u.rate = natural ? 0.95 : 0.88;          // un poco más lento que lo normal
+      u.pitch = natural ? 0.95 : 0.8;          // más grave suena más cálido y masculino
+      if (i === frases.length - 1) u.onend = () => estado(false);
+      u.onerror = () => estado(false);
+      speechSynthesis.speak(u);                // cada frase en cola: deja una pausa natural entre ellas
+    });
+  }
+  L.addEventListener("click", () => {
+    if (!st.f) return;
+    if (L.getAttribute("aria-pressed") === "true") { detener(); return; }
+    detener();
+    hablarNavegador(guion(st.f));
+  });
+
+  // ------------------------------------------------------------------ inicio
+  (async () => {
+    try {
+      const [zs, ns] = await Promise.all([api("/api/zones"), api("/api/nights")]);
+      st.zones = zs; st.nights = ns.nights; st.demo = ns.demo; st.night = ns.demo === null ? 0 : ns.demo;
+      if (st.zone && zs.some((z) => z.name === st.zone)) mostrar(); else { st.zone = null; pintarZonas(); $("pick").hidden = false; }
+    } catch (e) { fallo(e); }
+  })();
+}
+</script>
+<div id="tecnica" hidden style="position:fixed;inset:0;z-index:50;background:#F3F6F9">
+  <button id="volver" hidden style="position:fixed;z-index:51;left:50%;transform:translateX(-50%);bottom:16px;border:0;border-radius:999px;padding:12px 20px;background:#0C2340;color:#F5EFE6;font:700 15px Manrope,system-ui,sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.3)">← Volver a la vista del ganadero</button>
+  <iframe id="tecnica-frame" title="Vista técnica" style="border:0;width:100%;height:100%"></iframe>
+</div>
+<script>
+{
+  const view = document.getElementById("tecnica");
+  const frame = document.getElementById("tecnica-frame");
+  const back = document.getElementById("volver");
+  function abrir(e) {
+    if (e) e.preventDefault();
+    if (frame.getAttribute("src") !== "/main") frame.setAttribute("src", "/main");
+    view.hidden = false;
+    back.hidden = false;
+    history.replaceState(null, "", `${location.pathname}${location.search}#tecnica`);
+  }
+  function cerrar() {
+    view.hidden = true;
+    back.hidden = true;
+    history.replaceState(null, "", `${location.pathname}${location.search}`);
+  }
+  document.getElementById("ir-tecnica").addEventListener("click", abrir);
+  back.addEventListener("click", cerrar);
+  if (location.hash === "#tecnica") abrir();
+}
+</script>
+</body>
+</html>

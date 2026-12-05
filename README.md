@@ -92,13 +92,15 @@ Genera `app/salidas/alerta_heladas.png`. Luego reemplaza la función `predecir()
 
 ### Ejecutar Qasa
 
-La interfaz es HTML, CSS y JavaScript; Python sirve las páginas y entrega el pronóstico real mediante una API local. El portal muestra la portada original de Glaciar sin editar su archivo y permite cambiar a las dos páginas nuevas desde los botones de secciones. No requiere Streamlit.
+La interfaz es HTML, CSS y JavaScript; Python sirve las páginas y entrega el pronóstico del motor mediante una API local. La experiencia ganadera está en `app/qasa_ganadero.html` y se sirve en `/` (también en `/ganadero`); obtiene zonas, noches y pronósticos desde el motor real. Su botón **Vista técnica** abre `app/qasa_main.html` en `/main`, donde están Pronóstico, Ventana horaria y Estrés térmico, también conectadas al mismo motor. El portal con selector anterior se conserva en `/portal`, y la portada Glaciar original está disponible en `/portada-original`. No requiere Streamlit.
 
 ```bash
 python app/qasa_web.py
 ```
 
 Abre la dirección local que muestra la terminal (por defecto `http://127.0.0.1:8765`). El primer pronóstico puede tardar mientras se descarga GFS y se ejecuta el modelo; las consultas posteriores usan caché.
+
+Las vistas «Ventana horaria» y «Estrés térmico» usan fotografías locales de alta resolución: [Samuel Quek](https://unsplash.com/es/fotos/manada-de-alpacas-con-montanas-de-fondo-CHvreGNbGUM) y [Rodrigo Carrillo](https://unsplash.com/photos/a-group-of-sheep-on-a-rocky-hillside-r-dH39V8654), respectivamente. Ambas se comparten bajo la [Licencia Unsplash](https://unsplash.com/license).
 
 **Usa caché.** Cada descarga de la grilla completa cuenta como ~221 llamadas al plan gratis de Open-Meteo (5,000 por hora). Guarda el resultado y refréscalo cada 1 a 6 horas; no descargues en cada consulta del usuario.
 
