@@ -92,7 +92,7 @@ Genera `app/salidas/alerta_heladas.png`. Luego reemplaza la función `predecir()
 
 ### Ejecutar Qasa
 
-La interfaz es HTML, CSS y JavaScript; Python sirve las páginas y entrega el pronóstico del motor mediante una API local. La experiencia ganadera está en `app/qasa_ganadero.html` y se sirve en `/` (también en `/ganadero`); obtiene zonas, noches y pronósticos desde el motor real. Su botón **Vista técnica** abre `app/qasa_main.html` en `/main`, donde están Pronóstico, Ventana horaria y Estrés térmico, también conectadas al mismo motor. El portal con selector anterior se conserva en `/portal`, y la portada Glaciar original está disponible en `/portada-original`. No requiere Streamlit.
+La interfaz es HTML, CSS y JavaScript; Python sirve las páginas y entrega el pronóstico del motor mediante una API local. La app ganadera basada en el artifact está en `app/qasa_ganadero.html` y se sirve de forma independiente en `/ganadero`; obtiene zonas, noches y pronósticos desde el motor real. La interfaz técnica se sirve en `/` y `/main`; sus vistas Pronóstico, Ventana horaria y Estrés térmico siguen separadas y conectadas al mismo motor. Ambas experiencias tienen enlaces para pasar de una a otra. El portal con selector anterior se conserva en `/portal`, y la portada Glaciar original está disponible en `/portada-original`. No requiere Streamlit.
 
 ```bash
 python app/qasa_web.py

@@ -118,21 +118,31 @@ class TestPayloadWeb(unittest.TestCase):
             server.server_close()
             thread.join()
 
-    def test_rutas_del_producto_ganadero_y_vista_tecnica(self):
+    def test_app_ganadera_y_vistas_tecnicas_tienen_rutas_separadas(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), qasa_web.QasaHandler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
             with urlopen(f"http://127.0.0.1:{server.server_port}/") as response:
-                self.assertEqual(
-                    int(response.headers["Content-Length"]),
-                    qasa_web.GANADERO_PATH.stat().st_size,
-                )
+                technical = response.read().decode("utf-8")
+            self.assertIn("Vistas principales Qasa", technical)
+            self.assertIn(r'href=\"/ganadero\"', technical)
             with urlopen(f"http://127.0.0.1:{server.server_port}/main") as response:
                 self.assertEqual(
                     int(response.headers["Content-Length"]),
-                    qasa_web.MAIN_PATH.stat().st_size,
+                    len(technical.encode("utf-8")),
                 )
+            with urlopen(f"http://127.0.0.1:{server.server_port}/ganadero") as response:
+                farmer = response.read().decode("utf-8")
+            self.assertIn('href="/main"', farmer)
+            self.assertNotIn("<iframe", farmer)
+            self.assertNotIn('id="tecnica"', farmer)
+            self.assertTrue(all(
+                endpoint in farmer
+                for endpoint in ("/api/zones", "/api/nights", "/api/forecast")
+            ))
+            self.assertNotIn("window.QASA_DATA", farmer)
+            self.assertNotIn("window.QASA_AUDIO", farmer)
         finally:
             server.shutdown()
             server.server_close()

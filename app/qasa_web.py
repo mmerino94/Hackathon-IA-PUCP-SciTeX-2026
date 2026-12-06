@@ -277,7 +277,7 @@ class QasaHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         request = urlparse(self.path)
         pages = {
-            "/": GANADERO_PATH,
+            "/": MAIN_PATH,
             "/ganadero": GANADERO_PATH,
             "/main": MAIN_PATH,
             "/portal": PORTAL_PATH,
@@ -350,6 +350,20 @@ class QasaHandler(BaseHTTPRequestHandler):
             logging.exception("No se pudo leer el recurso web: %s", path)
             self.send_error(500, "No se pudo cargar la interfaz de Qasa.")
             return
+        if path == MAIN_PATH:
+            marker = b'<\\/nav>\\n<a href=\\"#alertas\\" style='
+            app_link = (
+                b'<\\/nav>\\n<a href=\\"/ganadero\\" style=\\"display:inline-flex;'
+                b'align-items:center;padding:10px 16px;border:1px solid #1E5AA8;'
+                b'border-radius:999px;color:#1E5AA8;font-size:13px;font-weight:700;'
+                b'text-decoration:none\\">Experiencia ganadera<\\/a>\\n'
+                b'<a href=\\"#alertas\\" style='
+            )
+            if content.count(marker) != 1:
+                logging.error("No se encontró el punto de navegación esperado en %s", path)
+                self.send_error(500, "No se pudo preparar la navegación de Qasa.")
+                return
+            content = content.replace(marker, app_link, 1)
         self.send_response(200)
         mime_type = (
             "image/webp" if path.suffix.lower() == ".webp"

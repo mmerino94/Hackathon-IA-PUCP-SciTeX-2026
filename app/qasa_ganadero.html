@@ -55,11 +55,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (max-width:520px){.logo .marca em{display:none}.logo .marca strong{font-size:14px}.tech{font-size:13px;padding:8px 11px;white-space:nowrap}.logo b{font-size:26px}}
 </style>
 <header class="top">
-  <a class="logo" href="/" aria-label="Qasa, inicio">
+  <a class="logo" href="/ganadero" aria-label="Qasa, app ganadera">
     <svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><path d="M3 28 L13 10 L18 18 L22 12 L31 28 Z" fill="#F5EFE6"/><path d="M13 10 L16.5 16 L14.5 15 L13 17 L11.5 15 L10 15.5 Z M22 12 L25 17.5 L23 16.8 L21.6 18 L20.5 16.5 Z" fill="#0C2340"/></svg>
     <b>Qasa</b><span class="marca"><strong>Alerta de heladas</strong><em>La noche de su rebaño</em></span>
   </a>
-  <a class="tech" href="#tecnica" id="ir-tecnica">Vista técnica</a>
+  <a class="tech" href="/main">Vistas técnicas</a>
 </header>
 <div class="guarda" aria-hidden="true"></div>
 
@@ -543,32 +543,6 @@ window.QASA_MINI = "/images/qasa_ganadero_mini.webp";
       if (st.zone && zs.some((z) => z.name === st.zone)) mostrar(); else { st.zone = null; pintarZonas(); $("pick").hidden = false; }
     } catch (e) { fallo(e); }
   })();
-}
-</script>
-<div id="tecnica" hidden style="position:fixed;inset:0;z-index:50;background:#F3F6F9">
-  <button id="volver" hidden style="position:fixed;z-index:51;left:50%;transform:translateX(-50%);bottom:16px;border:0;border-radius:999px;padding:12px 20px;background:#0C2340;color:#F5EFE6;font:700 15px Manrope,system-ui,sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.3)">← Volver a la vista del ganadero</button>
-  <iframe id="tecnica-frame" title="Vista técnica" style="border:0;width:100%;height:100%"></iframe>
-</div>
-<script>
-{
-  const view = document.getElementById("tecnica");
-  const frame = document.getElementById("tecnica-frame");
-  const back = document.getElementById("volver");
-  function abrir(e) {
-    if (e) e.preventDefault();
-    if (frame.getAttribute("src") !== "/main") frame.setAttribute("src", "/main");
-    view.hidden = false;
-    back.hidden = false;
-    history.replaceState(null, "", `${location.pathname}${location.search}#tecnica`);
-  }
-  function cerrar() {
-    view.hidden = true;
-    back.hidden = true;
-    history.replaceState(null, "", `${location.pathname}${location.search}`);
-  }
-  document.getElementById("ir-tecnica").addEventListener("click", abrir);
-  back.addEventListener("click", cerrar);
-  if (location.hash === "#tecnica") abrir();
 }
 </script>
 </body>
