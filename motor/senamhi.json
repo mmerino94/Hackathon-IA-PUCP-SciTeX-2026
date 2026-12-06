@@ -1,20 +1,17 @@
 {
  "descripcion": "Corrección de la mínima nocturna con estaciones del SENAMHI (app/qasa/senamhi.py). Solo coeficientes y validación; sin datos originales del SENAMHI.",
- "generado": "2026-11-26 06:39",
+ "generado": "2026-12-03 12:23",
  "motor": {
-  "modo": "final",
-  "huella": "b05bdc531958687b"
+  "modelo": "w70t",
+  "modo": "w70t",
+  "huella": "2f4d2773b1d3b7ba"
  },
  "forma": "a + c*tmin + e*hr",
- "noche": "motor: mínima de 03, 06, 09 y 12 UTC y HR media de esas horas; estación: mínima de 00 a 08 h local (horarias) o la MIN del día (diarias)",
+ "noche": "modelo: mínima de 03, 06, 09 y 12 UTC y HR media de esas horas; estación: mínima de 00 a 08 h local (horarias) o la MIN del día (diarias)",
  "validacion": "deja-un-periodo-fuera; s = raíz del error cuadrático medio fuera de muestra (mínimo 0.5 °C)",
  "periodos": {
-  "lluvias2024": {
-   "desde": "2024-02-17",
-   "hasta": "2024-05-13"
-  },
-  "seca2024": {
-   "desde": "2024-05-13",
+  "jul-ago2024": {
+   "desde": "2024-07-01",
    "hasta": "2024-08-31"
   },
   "dic2024": {
@@ -33,36 +30,100 @@
    "lon": -77.40607,
    "altitud_m": 3733,
    "coef": [
-    -12.44766,
-    1.33607,
-    0.10444
+    -12.43127,
+    1.53431,
+    0.08498
    ],
-   "s": 2.164,
+   "s": 2.037,
    "noches_por_periodo": {
     "dic2024": 31,
-    "lluvias2024": 86,
-    "nov2025-ene2026": 92,
-    "seca2024": 110
+    "jul-ago2024": 61,
+    "nov2025-ene2026": 92
    },
    "validacion": {
-    "noches": 319,
-    "heladas": 102,
+    "noches": 184,
+    "heladas": 80,
     "motor": {
      "avisadas": 0,
      "aciertos": 0.0,
      "falsas_alarmas": null,
-     "error_medio": 3.06,
-     "sesgo": 2.68
+     "error_medio": 3.67,
+     "sesgo": 3.46
     },
     "corregido": {
      "avisadas": 67,
-     "aciertos": 0.618,
-     "falsas_alarmas": 0.06,
-     "error_medio": 1.7,
-     "sesgo": -0.08,
-     "brier": 0.088,
-     "brier_climatologia": 0.318,
-     "bss": 0.723
+     "aciertos": 0.812,
+     "falsas_alarmas": 0.03,
+     "error_medio": 1.62,
+     "sesgo": -0.23,
+     "brier": 0.0813,
+     "brier_climatologia": 0.4136,
+     "bss": 0.803
+    }
+   },
+   "validacion_por_periodo": {
+    "dic2024": {
+     "noches": 31,
+     "heladas": 0,
+     "motor": {
+      "avisadas": 0,
+      "aciertos": null,
+      "falsas_alarmas": null,
+      "error_medio": 1.45,
+      "sesgo": 1.08
+     },
+     "corregido": {
+      "avisadas": 0,
+      "aciertos": null,
+      "falsas_alarmas": null,
+      "error_medio": 1.33,
+      "sesgo": -0.85,
+      "brier": 0.0009,
+      "brier_climatologia": 0.2734,
+      "bss": 0.997
+     }
+    },
+    "jul-ago2024": {
+     "noches": 61,
+     "heladas": 57,
+     "motor": {
+      "avisadas": 0,
+      "aciertos": 0.0,
+      "falsas_alarmas": null,
+      "error_medio": 5.38,
+      "sesgo": 5.36
+     },
+     "corregido": {
+      "avisadas": 55,
+      "aciertos": 0.947,
+      "falsas_alarmas": 0.018,
+      "error_medio": 1.5,
+      "sesgo": -0.46,
+      "brier": 0.0906,
+      "brier_climatologia": 0.6199,
+      "bss": 0.854
+     }
+    },
+    "nov2025-ene2026": {
+     "noches": 92,
+     "heladas": 23,
+     "motor": {
+      "avisadas": 0,
+      "aciertos": 0.0,
+      "falsas_alarmas": null,
+      "error_medio": 3.28,
+      "sesgo": 3.01
+     },
+     "corregido": {
+      "avisadas": 12,
+      "aciertos": 0.478,
+      "falsas_alarmas": 0.083,
+      "error_medio": 1.79,
+      "sesgo": 0.13,
+      "brier": 0.1022,
+      "brier_climatologia": 0.3241,
+      "bss": 0.685
+     }
     }
    }
   },
@@ -72,170 +133,188 @@
    "lon": -77.45365,
    "altitud_m": 3431,
    "coef": [
-    -12.10645,
-    1.44259,
-    0.09482
+    -12.85012,
+    1.59665,
+    0.0861
    ],
-   "s": 2.022,
+   "s": 1.908,
    "noches_por_periodo": {
     "dic2024": 31,
-    "lluvias2024": 86,
-    "nov2025-ene2026": 92,
-    "seca2024": 110
+    "jul-ago2024": 61,
+    "nov2025-ene2026": 92
    },
    "validacion": {
-    "noches": 319,
-    "heladas": 30,
+    "noches": 184,
+    "heladas": 25,
     "motor": {
      "avisadas": 0,
      "aciertos": 0.0,
      "falsas_alarmas": null,
-     "error_medio": 2.68,
-     "sesgo": 2.1
+     "error_medio": 3.08,
+     "sesgo": 2.71
     },
     "corregido": {
-     "avisadas": 29,
-     "aciertos": 0.533,
-     "falsas_alarmas": 0.448,
-     "error_medio": 1.66,
-     "sesgo": -0.12,
-     "brier": 0.0559,
-     "brier_climatologia": 0.0936,
-     "bss": 0.403
+     "avisadas": 30,
+     "aciertos": 0.72,
+     "falsas_alarmas": 0.4,
+     "error_medio": 1.57,
+     "sesgo": -0.27,
+     "brier": 0.0759,
+     "brier_climatologia": 0.1346,
+     "bss": 0.436
     }
-   }
-  },
-  "CHIQUIAN": {
-   "nombre": "Chiquián",
-   "lat": -10.14763,
-   "lon": -77.15949,
-   "altitud_m": 3414,
-   "coef": [
-    2.71458,
-    0.02652,
-    0.00562
-   ],
-   "s": 1.452,
-   "noches_por_periodo": {
-    "lluvias2024": 86,
-    "seca2024": 110
    },
-   "validacion": {
-    "noches": 196,
-    "heladas": 0,
-    "motor": {
-     "avisadas": 0,
-     "aciertos": null,
-     "falsas_alarmas": null,
-     "error_medio": 1.36,
-     "sesgo": 0.07
+   "validacion_por_periodo": {
+    "dic2024": {
+     "noches": 31,
+     "heladas": 0,
+     "motor": {
+      "avisadas": 0,
+      "aciertos": null,
+      "falsas_alarmas": null,
+      "error_medio": 1.3,
+      "sesgo": 0.43
+     },
+     "corregido": {
+      "avisadas": 0,
+      "aciertos": null,
+      "falsas_alarmas": null,
+      "error_medio": 1.47,
+      "sesgo": -0.7,
+      "brier": 0.0,
+      "brier_climatologia": 0.0267,
+      "bss": 1.0
+     }
     },
-    "corregido": {
-     "avisadas": 0,
-     "aciertos": null,
-     "falsas_alarmas": null,
-     "error_medio": 1.2,
-     "sesgo": 0.22,
-     "brier": 0.0,
-     "brier_climatologia": 0.0,
-     "bss": null
-    }
-   }
-  },
-  "PISCOBAMBA_II": {
-   "nombre": "Piscobamba",
-   "lat": -8.87045,
-   "lon": -77.35072,
-   "altitud_m": 3278,
-   "coef": [
-    -1.97302,
-    0.86823,
-    0.00974
-   ],
-   "s": 1.536,
-   "noches_por_periodo": {
-    "lluvias2024": 86,
-    "seca2024": 110
-   },
-   "validacion": {
-    "noches": 196,
-    "heladas": 0,
-    "motor": {
-     "avisadas": 0,
-     "aciertos": null,
-     "falsas_alarmas": null,
-     "error_medio": 2.2,
-     "sesgo": 2.15
+    "jul-ago2024": {
+     "noches": 61,
+     "heladas": 18,
+     "motor": {
+      "avisadas": 0,
+      "aciertos": 0.0,
+      "falsas_alarmas": null,
+      "error_medio": 4.84,
+      "sesgo": 4.84
+     },
+     "corregido": {
+      "avisadas": 25,
+      "aciertos": 0.778,
+      "falsas_alarmas": 0.44,
+      "error_medio": 1.55,
+      "sesgo": -0.44,
+      "brier": 0.1757,
+      "brier_climatologia": 0.2647,
+      "bss": 0.336
+     }
     },
-    "corregido": {
-     "avisadas": 0,
-     "aciertos": null,
-     "falsas_alarmas": null,
-     "error_medio": 1.23,
-     "sesgo": 0.07,
-     "brier": 0.0,
-     "brier_climatologia": 0.0,
-     "bss": null
-    }
-   }
-  },
-  "CHAVIN": {
-   "nombre": "Chavín de Huántar",
-   "lat": -9.58598,
-   "lon": -77.17529,
-   "altitud_m": 3140,
-   "coef": [
-    2.66346,
-    0.62586,
-    0.04058
-   ],
-   "s": 1.507,
-   "noches_por_periodo": {
-    "lluvias2024": 86,
-    "seca2024": 109
-   },
-   "validacion": {
-    "noches": 195,
-    "heladas": 0,
-    "motor": {
-     "avisadas": 2,
-     "aciertos": null,
-     "falsas_alarmas": 1.0,
-     "error_medio": 5.08,
-     "sesgo": -5.08
-    },
-    "corregido": {
-     "avisadas": 0,
-     "aciertos": null,
-     "falsas_alarmas": null,
-     "error_medio": 1.22,
-     "sesgo": 0.38,
-     "brier": 0.0,
-     "brier_climatologia": 0.0,
-     "bss": null
+    "nov2025-ene2026": {
+     "noches": 92,
+     "heladas": 7,
+     "motor": {
+      "avisadas": 0,
+      "aciertos": 0.0,
+      "falsas_alarmas": null,
+      "error_medio": 2.5,
+      "sesgo": 2.07
+     },
+     "corregido": {
+      "avisadas": 5,
+      "aciertos": 0.571,
+      "falsas_alarmas": 0.2,
+      "error_medio": 1.62,
+      "sesgo": -0.01,
+      "brier": 0.0353,
+      "brier_climatologia": 0.0846,
+      "bss": 0.582
+     }
     }
    }
   }
  },
  "todas": {
-  "noches": 1225,
-  "heladas": 132,
+  "noches": 368,
+  "heladas": 105,
   "motor": {
-   "avisadas": 2,
+   "avisadas": 0,
    "aciertos": 0.0,
-   "falsas_alarmas": 1.0,
-   "error_medio": 2.87,
-   "sesgo": 0.79
+   "falsas_alarmas": null,
+   "error_medio": 3.37,
+   "sesgo": 3.09
   },
   "corregido": {
-   "avisadas": 96,
-   "aciertos": 0.598,
-   "falsas_alarmas": 0.177,
-   "error_medio": 1.46,
-   "sesgo": 0.06,
-   "brier": 0.0375,
-   "brier_climatologia": 0.1072,
-   "bss": 0.65
+   "avisadas": 97,
+   "aciertos": 0.79,
+   "falsas_alarmas": 0.144,
+   "error_medio": 1.6,
+   "sesgo": -0.25,
+   "brier": 0.0786,
+   "brier_climatologia": 0.2741,
+   "bss": 0.713
+  }
+ },
+ "todas_por_periodo": {
+  "dic2024": {
+   "noches": 62,
+   "heladas": 0,
+   "motor": {
+    "avisadas": 0,
+    "aciertos": null,
+    "falsas_alarmas": null,
+    "error_medio": 1.38,
+    "sesgo": 0.75
+   },
+   "corregido": {
+    "avisadas": 0,
+    "aciertos": null,
+    "falsas_alarmas": null,
+    "error_medio": 1.4,
+    "sesgo": -0.77,
+    "brier": 0.0005,
+    "brier_climatologia": 0.15,
+    "bss": 0.997
+   }
+  },
+  "jul-ago2024": {
+   "noches": 122,
+   "heladas": 75,
+   "motor": {
+    "avisadas": 0,
+    "aciertos": 0.0,
+    "falsas_alarmas": null,
+    "error_medio": 5.11,
+    "sesgo": 5.1
+   },
+   "corregido": {
+    "avisadas": 80,
+    "aciertos": 0.907,
+    "falsas_alarmas": 0.15,
+    "error_medio": 1.53,
+    "sesgo": -0.45,
+    "brier": 0.1331,
+    "brier_climatologia": 0.4423,
+    "bss": 0.699
+   }
+  },
+  "nov2025-ene2026": {
+   "noches": 184,
+   "heladas": 30,
+   "motor": {
+    "avisadas": 0,
+    "aciertos": 0.0,
+    "falsas_alarmas": null,
+    "error_medio": 2.89,
+    "sesgo": 2.54
+   },
+   "corregido": {
+    "avisadas": 17,
+    "aciertos": 0.5,
+    "falsas_alarmas": 0.118,
+    "error_medio": 1.7,
+    "sesgo": 0.06,
+    "brier": 0.0688,
+    "brier_climatologia": 0.2043,
+    "bss": 0.663
+   }
   }
  }
 }
