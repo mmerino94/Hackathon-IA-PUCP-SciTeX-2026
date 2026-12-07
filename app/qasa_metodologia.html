@@ -4,8 +4,8 @@
 <meta name="description" content="Cómo Qasa baja el pronóstico global de 27 km a 3 km con IA, qué tan bien acierta la helada y qué falta comprobar con las estaciones del SENAMHI.">
 <meta property="og:title" content="Qasa · Metodología"><meta property="og:description" content="Cómo funciona Qasa y qué tan bien acierta la helada en la puna de Áncash."><meta property="og:image" content="/images/qasa_og.jpg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/qasa_marca.css?v=6">
-<script src="/qasa_comun.js?v=5"></script>
+<link rel="stylesheet" href="/qasa_marca.css?v=7">
+<script src="/qasa_comun.js?v=6"></script>
 <style>
 body{margin:0;background:var(--lana);color:var(--ink);font-family:var(--sans);line-height:1.55}
 a{color:#1E5AA8}
@@ -128,6 +128,13 @@ h2{margin:0 0 8px;font:400 clamp(30px,3.6vw,42px)/1.05 var(--serif)}
 .quien-cifras small{grid-column:1/-1;font-size:12.5px;color:var(--ink-3)}
 @media (max-width:900px){.quien{grid-template-columns:1fr;gap:20px}}
 @media (max-width:520px){.quien-cifras{grid-template-columns:1fr}}
+
+/* celular: el texto que se lee, al menos 14 px */
+@media (max-width:600px){
+  .a1-p p{font-size:15px}.a1-m span{font-size:14px}.a1-met>div:first-child small,.quien-cifras small{font-size:13px}
+  .a1-k{font-size:11.5px}.wrap>p[style]{font-size:13.5px!important}.a1-no span{font-size:15px}.a1-no b{font-size:11.5px}
+  .bot-cmd span,.bot-paso p{font-size:15px}.bot-qr a{font-size:14.5px}
+}
 </style></head><body>
 <header class="q-top"><div class="q-in">
   <a class="q-logo" href="/" aria-label="Qasa, inicio">

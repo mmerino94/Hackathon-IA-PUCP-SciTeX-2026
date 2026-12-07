@@ -15,8 +15,8 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 
 
-<link rel="stylesheet" href="/qasa_marca.css?v=6">
-<script src="/qasa_comun.js?v=5"></script>
+<link rel="stylesheet" href="/qasa_marca.css?v=7">
+<script src="/qasa_comun.js?v=6"></script>
 <style>
 /* VOICE: un vecino que avisa — cálido, pausado, claro.
    IDEA: la noche de su estancia; el paisaje de la puna cambia con el aviso.
@@ -36,6 +36,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 [hidden]{display:none!important}
 .qu{font-family:var(--sans);font-style:normal;font-weight:600;font-size:20px;opacity:1;letter-spacing:.1px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* celular: el texto que se lee, al menos 14 px; las etiquetas, al menos 12 px */
+@media (max-width:600px){
+  .qr-card .nota{font-size:14px}.qr-card .k{font-size:12px}
+  .chip,.chip b{font-size:12.5px}.av-k{font-size:12px}
+  .pn-etq{font-size:12px}.pn-tira-cab span,.pn-prox span{font-size:13px}.pn-k{font-size:12.5px}
+}
 </style>
 </head>
 <body>
@@ -95,6 +102,7 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
 .hero h1 .reb{font-style:italic;color:var(--tierra)}
 .hero-lead{margin:24px 0 0;max-width:500px;font-size:clamp(17px,1.45vw,20px);color:var(--ink-2)}
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.hero-cta [hidden]{display:none}
 .hero-cta .q-btn{padding:16px 26px;font-size:17px;box-shadow:0 14px 28px -16px rgba(12,35,64,.7)}
 .hero-cta .q-btn.prin{background:linear-gradient(135deg,var(--azul),var(--noche))}
 .hero-cta .q-btn.prin:hover{background:var(--noche)}
@@ -115,7 +123,7 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
 .qr-card .nota{font-size:12.5px;line-height:1.4;color:var(--ink-3)}
 .qr-card a.abrir{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;background:#229ED9;color:#fff;font:800 14px var(--sans);text-decoration:none}
 .qr-card a.abrir:hover{background:#1A86BA}
-@media (max-width:720px){.qr-card{justify-self:stretch;max-width:none}.qr-card img{display:none}}
+@media (max-width:720px){.qr-card{justify-self:stretch;max-width:none}.qr-card img,.qr-card .nota-qr{display:none}}
 /* PRUEBA (7 dic): portada sin tarjeta flotante. Para volver a mostrarla, borrar esta línea. */
 .tarjeta{display:none}
 .sel-where{font:800 15px var(--sans);color:var(--noche);padding:10px 14px;border-radius:999px;border:1px solid var(--linea);background:#fff;cursor:pointer}
@@ -123,7 +131,7 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
 .tj-sel{width:100%;font:800 17px var(--sans);color:var(--noche);padding:9px 12px;border-radius:12px;border:1px solid #DCE6F2;background:#F7FAFD}
 .tj-vere{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .tj-dice{font:italic 400 clamp(44px,4.6vw,58px)/.9 var(--serif);color:var(--azul)}
-.tj-dice[data-n="Sin aviso"]{color:var(--n0-t)}.tj-dice[data-n="Atención"]{color:#9A6A0B}.tj-dice[data-n="Helada fuerte"]{color:var(--textil)}
+.tj-dice[data-n="Sin aviso"]{color:var(--n0-t)}.tj-dice[data-n="Atención"]{color:#9A6A0B}.tj-dice[data-n="Helada fuerte"]{color:var(--c3)}
 .tj-t{display:block;text-align:right;font:400 46px/1 var(--serif);color:var(--noche)}
 .tj-h{display:block;text-align:right;font-size:13px;color:var(--ink-3)}
 .tj-comp{display:grid;grid-template-columns:1fr 1fr;border:1px solid #E6EDF5;border-radius:14px;overflow:hidden}
@@ -210,7 +218,7 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
 .av-k{font:500 11px var(--mono);letter-spacing:2.2px;text-transform:uppercase;color:rgba(255,255,255,.85)}
 .av-fila{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;text-shadow:0 2px 18px rgba(0,0,0,.35)}
 .av-dice{font:italic 400 clamp(40px,4vw,56px)/.9 var(--serif);color:#fff}
-.av-dice[data-n="Sin aviso"]{color:#FFE7B8}.av-dice[data-n="Atención"]{color:#FFD6E2}.av-dice[data-n="Helada"]{color:#CFE3F7}.av-dice[data-n="Helada fuerte"]{color:#F6C3C9}
+.av-dice[data-n="Sin aviso"]{color:#BFE6C2}.av-dice[data-n="Atención"]{color:#FFD98A}.av-dice[data-n="Helada"]{color:#CFE3F7}.av-dice[data-n="Helada fuerte"]{color:#F6B3BD}
 .av-t{font:400 42px/1 var(--serif);color:#fff}
 .av-accion{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   font-size:14.5px;font-weight:700;color:var(--ink);line-height:1.4}
@@ -277,7 +285,7 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
       <h2>Reciba el aviso <em>cada tarde a las 5 p. m.</em></h2>
       <img src="/images/qasa_qr_telegram.png" alt="Código QR para abrir el bot @qasa_heladas_bot en Telegram" width="190" height="182">
       <span class="usr">@qasa_heladas_bot</span>
-      <span class="nota">Apunte la cámara de su celular al código. Solo guardamos su chat y sus zonas.</span>
+      <span class="nota"><span class="nota-qr">Apunte la cámara de su celular al código. </span>Solo guardamos su chat y sus zonas.</span>
       <a class="abrir" href="https://t.me/qasa_heladas_bot" target="_blank" rel="noopener">Abrir en Telegram</a>
     </aside>
   </div>
@@ -285,7 +293,7 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
 <section class="flujo" aria-labelledby="flujo-t">
   <div class="flujo-cab">
     <div>
-      <p class="q-kicker">Cómo funciona</p>
+      <p class="q-kicker">Así llega su aviso</p>
       <h2 class="q-h2" id="flujo-t">Del pronóstico global <em>a su estancia.</em></h2>
     </div>
     <p class="q-lead">Tres pasos, cada noche. El mapa es la temperatura mínima de esta noche alrededor de su zona, tal como entra y sale de nuestro modelo.</p>
@@ -320,7 +328,7 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
 
 
 <style>
-/* encabezado de sección, igual que «Cómo funciona» */
+/* encabezado de sección, igual que «Así llega su aviso» */
 .sec-cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 48px;margin:0 0 clamp(24px,3vw,36px)}
 .sec-cab .q-lead{margin:0;max-width:440px}
 .sec-cab .q-kicker .qu{font-size:13px;color:var(--ocre)}
@@ -366,7 +374,7 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
 .pn-cifras{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));align-items:end}
 .pn-k{font:500 12px var(--mono);letter-spacing:2.4px;text-transform:uppercase;color:var(--hielo)}
 .pn-dice{margin:6px 0 0;font:italic 400 clamp(64px,7vw,96px)/.9 var(--serif);color:#CFE3F7}
-.panel[data-n="Sin aviso"] .pn-dice{color:#FFE7B8}.panel[data-n="Atención"] .pn-dice{color:#FFD6E2}.panel[data-n="Helada fuerte"] .pn-dice{color:#F6C3C9}
+.panel[data-n="Sin aviso"] .pn-dice{color:#BFE6C2}.panel[data-n="Atención"] .pn-dice{color:#FFD98A}.panel[data-n="Helada"] .pn-dice{color:#CFE3F7}.panel[data-n="Helada fuerte"] .pn-dice{color:#F6B3BD}
 .pn-cifra{padding-left:clamp(16px,2vw,28px);border-left:1px solid rgba(156,195,230,.3)}
 .pn-cifra b{display:block;font:400 clamp(40px,4.2vw,58px)/1 var(--serif)}
 .pn-cifra span{font-size:14px;color:#C9D6E4}
@@ -404,7 +412,7 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
 .pn-img[data-n="Sin aviso"]{background-image:url(/images/qasa_nivel0.webp)}.pn-img[data-n="Atención"]{background-image:url(/images/qasa_nivel1.webp)}
 .pn-img[data-n="Helada"]{background-image:url(/images/qasa_nivel2.webp)}.pn-img[data-n="Helada fuerte"]{background-image:url(/images/qasa_nivel3.webp)}
 .pn-v{font:italic 400 18px var(--serif);color:var(--azul)}
-.pn-v[data-n="Sin aviso"]{color:var(--n0-t)}.pn-v[data-n="Atención"]{color:#9A6A0B}.pn-v[data-n="Helada fuerte"]{color:var(--textil)}
+.pn-v[data-n="Sin aviso"]{color:var(--n0-t)}.pn-v[data-n="Atención"]{color:#9A6A0B}.pn-v[data-n="Helada"]{color:var(--c2)}.pn-v[data-n="Helada fuerte"]{color:var(--c3)}
 #app .q-tg{margin-top:22px}
 </style>
     <article class="panel" id="panel" aria-labelledby="pn-dice">
@@ -456,7 +464,7 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
 </main>
 <footer class="q-pie"><div class="q-in">
   <p>Qasa · Equipo SciTeX · Hackathon IA PUCP 2026 · <a href="https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast" target="_blank" rel="noopener">GFS de la NOAA</a> vía <a href="https://open-meteo.com/en/docs/gfs-api" target="_blank" rel="noopener">Open-Meteo</a> → Qasa AI a 3 km → probabilidad calibrada</p>
-  <p>Portada: ilustración generada con IA (Codex). Voz del aviso: generada con IA (ElevenLabs). Escena del aviso: Laguna Conococha (Cátac, Recuay, Áncash), <a href="https://commons.wikimedia.org/wiki/File:Laguna_Conococha_2026_01.jpg" target="_blank" rel="noopener">Txolo</a>, CC BY-SA 4.0</p>
+  <p>Portada: ilustración generada con IA (Codex). Voz del aviso: generada con IA (ElevenLabs). Escenas de los niveles de aviso: ilustraciones generadas con IA (Codex). Imagen al compartir el enlace: Laguna Conococha (Cátac, Recuay, Áncash), <a href="https://commons.wikimedia.org/wiki/File:Laguna_Conococha_2026_01.jpg" target="_blank" rel="noopener">Txolo</a>, CC BY-SA 4.0</p>
 </div></footer>
 
 
@@ -525,7 +533,7 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
 })();
 Q.config.then((c) => {
   const d = document.getElementById("hero-demo");
-  if (Q.fecha) { d.textContent = "Volver al pronóstico de hoy"; d.href = "/"; }
+  if (Q.fecha) d.hidden = true;   // en la demostración no se ofrece cambiar de noche desde la portada
   else if (c.demoDate) d.href = "/?fecha=" + c.demoDate;
 });
 window.QASA_MINI = "/images/qasa_conococha_mini.webp";
@@ -638,9 +646,8 @@ window.QASA_MINI = "/images/qasa_conococha_mini.webp";
     sel.replaceChildren(...st.zones.map((z) => { const o = document.createElement("option"); o.value = z.name; o.textContent = corto(z.name); o.selected = z.name === st.zone; return o; }));
   }
   $("zones").addEventListener("change", (e) => { st.zone = e.target.value; guardar("qasa-zona", st.zone); mostrar(); window.dispatchEvent(new CustomEvent("qasa-zona", { detail: st.zone })); });
-  $("change").addEventListener("click", () => { $("tarjeta").scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => $("zones").focus({ preventScroll: true }), 500); });
-  // sin la tarjeta de la portada, el selector de zona pasa a la línea «Cambiar de lugar»
-  if (getComputedStyle($("tarjeta")).display === "none") { const sel = $("zones"); sel.classList.remove("tj-sel"); sel.classList.add("sel-where"); sel.setAttribute("aria-label", "Cambiar de lugar"); $("change").replaceWith(sel); }
+  // el selector de zona va en la línea «Cambiar de lugar» de la sección del aviso
+  { const sel = $("zones"); sel.classList.remove("tj-sel"); sel.classList.add("sel-where"); sel.setAttribute("aria-label", "Cambiar de lugar"); $("change").replaceWith(sel); }
   // la tarjeta de la portada: veredicto de la noche y la mínima del pronóstico global frente a la de Qasa (de /api/lupa)
   const lupaNoche = {};
   const mas = (v) => (v < -0.05 ? "−" : "+") + Math.abs(v).toFixed(1) + "°";

@@ -11,7 +11,9 @@
   --lana:#F5EFE6; --lana-2:#EBE2D4; --ocre:#C98A4B; --pampa:#8C6A3F; --tierra:#69452E; --textil:#A23B47;
   --ink:#1E1712; --ink-2:#4A3F36; --ink-3:#6E6257; --linea:#E0D5C4; --blanco:#FFFFFF;
   /* niveles de aviso (los mismos en el mapa, el aviso y Telegram) */
-  --n0:#E4EFE3; --n0-t:#2F5A3A; --n1:#FFF0C9; --n1-t:#6E4B07; --n2:#FBD9BE; --n2-t:#83380F; --n3:#7A1E2C; --n3-t:#FFFFFF;
+  --n0:#E4EFE3; --n0-t:#2F5A3A; --n1:#FFF0C9; --n1-t:#6E4B07; --n2:#DCE8F6; --n2-t:#1E5AA8; --n3:#8C182C; --n3-t:#FFFFFF;
+  /* un solo código de nivel en toda la plataforma (mapa, panel, bot): verde no hiela, ámbar puede helar, azul hiela, vino hiela fuerte */
+  --c1:#F2B228; --c2:#1E5AA8; --c3:#8C182C;
   --serif:"Instrument Serif",Georgia,serif; --sans:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
   --ancho:1600px; --margen:40px;   /* 40 px a los lados desde tableta hacia arriba (como la versión de Alondra); en celular, 20 px (ver abajo) */
   --radio:24px; --sombra:0 18px 40px -24px rgba(12,35,64,.45);

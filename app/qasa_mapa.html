@@ -10,10 +10,10 @@
 <meta property="og:description" content="La helada de esta noche en la puna de Áncash, ladera por ladera.">
 <meta property="og:image" content="/images/qasa_og.jpg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/qasa_marca.css?v=6">
+<link rel="stylesheet" href="/qasa_marca.css?v=7">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="/qasa_comun.js?v=5"></script>
+<script src="/qasa_comun.js?v=6"></script>
 <style>
 .cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 28px}
 .cab h1{margin:6px 0 0;font:400 clamp(38px,4.6vw,58px)/1 var(--serif)}
@@ -34,6 +34,8 @@
 .ctrl select{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--linea);background:#fff;font-weight:700;font-size:15px}
 .tog{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--linea);background:#fff;font-weight:700;font-size:14px;cursor:pointer}
 .tog input{accent-color:var(--noche);width:18px;height:18px}
+.capas summary{display:none}
+.capas-in{display:flex;flex-wrap:wrap;gap:10px}
 /* mapa */
 .marco{position:relative;margin-top:16px;border-radius:26px;overflow:hidden;border:1px solid var(--linea);box-shadow:var(--sombra)}
 #mapa{height:clamp(480px,72vh,780px);background:#E9E1D3}
@@ -73,12 +75,20 @@
 .aviso-mapa{margin:12px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink-2);max-width:980px}
 .estado{margin:10px 0 0;font-size:14px;color:var(--ink-2)}
 @media (max-width:760px){
+  .ctrl{gap:8px}
+  .capas summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--linea);background:#fff;font-weight:800;font-size:14px;cursor:pointer;list-style:none}
+  .capas summary::-webkit-details-marker{display:none}
+  .capas summary::after{content:"▾"}
+  .capas[open] summary::after{content:"▴"}
+  .capas-in{margin-top:8px;flex-direction:column;align-items:flex-start}
   .zona-et span{font-size:11px;padding:4px 10px}
   #mapa{height:clamp(420px,62vh,560px)}
   .ley{position:static;width:auto;border-radius:0;box-shadow:none;border-top:1px solid var(--linea);flex-direction:row;flex-wrap:wrap;gap:6px 14px;padding:12px 14px;font-size:13px}
   .ley p{display:none}
   .ficha{position:static;width:auto;border-radius:0 0 26px 26px;box-shadow:none;border-top:1px solid var(--linea)}
 }
+
+@media (max-width:760px){.ley{font-size:14px}.aviso-mapa{font-size:14px}.ficha .tres{font-size:13px}.ficha .datos{font-size:14px}}
 </style>
 </head>
 <body>
@@ -105,11 +115,15 @@
   </div>
 
   <div class="ctrl">
-    <label class="sr" for="noche">Noche</label>
     <select id="noche" aria-label="Noche"></select>
-    <label class="tog"><input type="checkbox" id="t-hoyas" checked> Dónde el frío se junta</label>
-    <label class="tog"><input type="checkbox" id="t-nombres" checked> Nombres de pueblos y caseríos</label>
-    <label class="tog"><input type="checkbox" id="t-cuadros"> Ver los cuadros de 3 km de Qasa AI</label>
+    <details class="capas" id="capas" open>
+      <summary>Capas del mapa</summary>
+      <div class="capas-in">
+        <label class="tog"><input type="checkbox" id="t-hoyas" checked> Dónde el frío se junta</label>
+        <label class="tog"><input type="checkbox" id="t-nombres" checked> Nombres de pueblos y caseríos</label>
+        <label class="tog"><input type="checkbox" id="t-cuadros"> Ver los cuadros de 3 km de Qasa AI</label>
+      </div>
+    </details>
   </div>
 
   <div class="marco">
@@ -319,6 +333,9 @@
   }
   mapa.on("moveend zoomend", pintarNombres);
   $("t-nombres").addEventListener("change", pintarNombres);
+
+  // en el celular, las capas empiezan plegadas para que el mapa quede arriba
+  if (matchMedia("(max-width:760px)").matches) $("capas").open = false;
 
   // ---------- carga
   async function cargar(primera) {
