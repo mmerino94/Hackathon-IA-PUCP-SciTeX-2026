@@ -64,7 +64,7 @@ main{max-width:var(--ancho);margin:0 auto;padding:22px var(--margen) 44px}
 body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px)}
 /* ===== portada: el titular, el rebaño con escarcha y la tarjeta de la noche ===== */
 .hero{position:relative;overflow:hidden;background:linear-gradient(180deg,#E8F0FA 0%,#EEF2F5 55%,var(--lana) 100%)}
-.hero-foto{position:absolute;inset:0;overflow:hidden;container-type:size;
+.hero-foto{position:absolute;inset:0;overflow:hidden;container-type:size;clip-path:inset(0 0 0 22%);
   -webkit-mask-image:linear-gradient(90deg,transparent 22%,rgba(0,0,0,.6) 34%,#000 44%);mask-image:linear-gradient(90deg,transparent 22%,rgba(0,0,0,.6) 34%,#000 44%)}
 .hero-foto::after{content:"";position:absolute;inset:0;z-index:5;background:linear-gradient(180deg,#E8F0FA 0%,rgba(232,240,250,0) 24%,rgba(245,239,230,0) 74%,var(--lana) 100%)}
 /* la escena viva: la foto por capas (fondo, neblina, oveja y cordero del frente, aire con hielo y vaho) */
@@ -151,7 +151,7 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
 .tj-pie a:hover{text-decoration:underline}
 @media (max-width:960px){
   .hero-in{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:0}
-  .hero-foto{position:relative;inset:auto;display:block;width:auto;height:clamp(260px,66vw,460px);margin:0 0 -36px;
+  .hero-foto{position:relative;inset:auto;display:block;width:auto;height:clamp(260px,66vw,460px);margin:0 0 -36px;clip-path:none;
     -webkit-mask-image:linear-gradient(180deg,#000 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 55%,transparent 100%)}
   .hero-foto::after{display:none}
   /* tableta y celular: la foto, centrada en el rebaño, cubre todo el ancho */
@@ -244,8 +244,8 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
   </div>
   <svg class="hero-curvas" viewBox="0 0 600 800" preserveAspectRatio="xMinYMid slice" aria-hidden="true" fill="none" stroke="#9CC3E6" stroke-width="1.2">
     <path d="M-40 120 C80 60 200 150 320 100 S520 40 640 90"/><path d="M-40 170 C90 110 210 200 330 150 S530 90 640 140"/>
-    <path d="M-40 230 C100 170 220 260 340 210 S540 150 640 200"/><path d="M60 330 C140 270 260 300 300 360 S180 470 110 430 S0 380 60 330Z"/>
-    <path d="M90 345 C150 300 240 320 270 365 S180 440 125 415 S50 380 90 345Z"/><path d="M-40 560 C120 500 240 600 380 540 S560 480 640 530"/>
+    <path d="M-40 230 C100 170 220 260 340 210 S540 150 640 200"/>
+    <path d="M-40 560 C120 500 240 600 380 540 S560 480 640 530"/>
     <path d="M-40 620 C130 560 250 660 390 600 S570 540 640 590"/><path d="M-40 690 C140 630 260 730 400 670 S580 610 640 660"/>
   </svg>
   <div class="hero-in">
@@ -255,7 +255,6 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
       <p class="hero-lead">Qasa avisa a los criadores de ovinos y vacunos si esta noche hiela en su estancia, a qué hora y qué hacer. Nuestro modelo Qasa AI baja el pronóstico global de 27 km a 3 km y ve la helada de la pampa y la quebrada que el pronóstico global no ve.</p>
       <div class="hero-cta">
         <a class="q-btn prin" href="#app" id="hero-ir">Ver el aviso de mi estancia</a>
-        <a class="q-btn sec" href="/?fecha=2024-07-20" id="hero-demo">Ver una noche de helada real</a>
       </div>
     </div>
     <aside class="tarjeta" id="tarjeta" aria-label="La noche en su zona">
@@ -532,11 +531,6 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
   new ResizeObserver(medir).observe(esc);
   medir(); seguir();
 })();
-Q.config.then((c) => {
-  const d = document.getElementById("hero-demo");
-  if (Q.fecha) d.hidden = true;   // en la demostración no se ofrece cambiar de noche desde la portada
-  else if (c.demoDate) d.href = "/?fecha=" + c.demoDate;
-});
 window.QASA_MINI = "/images/qasa_conococha_mini.webp";
 
 </script>
