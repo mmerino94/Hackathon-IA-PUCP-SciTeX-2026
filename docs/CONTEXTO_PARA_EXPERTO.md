@@ -39,15 +39,27 @@ Estado al **25 de noviembre de 2026, 9:30 p. m. (Lima)**. Documento autocontenid
 
 Un RMSE por variable, sobre todos los píxeles y horas evaluadas. Sensibilidad: −0.1 K en T ≈ +0.012; −0.1 m/s en V ≈ +0.012; −0.1 m/s en U ≈ +0.009; −1 punto de RH ≈ +0.010.
 
-### 1.3 Reglas relevantes (aclaradas por los organizadores el 25 nov)
+### 1.3 Reglas relevantes
 
-- **Prohibido** usar datos externos para entrenar (ERA5, reanálisis, modelos fundacionales preentrenados en ERA5, estaciones).
+**Bases (v1.3, 24 nov):**
+
+- **7a:** se permite usar cualquier modelo de IA disponible públicamente, sin restricción de proveedor.
+- **7d:** en Kaggle solo se puede usar la data oficial, tanto para entrenar como para predecir. Está prohibido usar cualquier otro dataset (por ejemplo ERA5, otros reanálisis o estaciones), y la submission debe poder reproducirse solo con esa data.
+- **Modelos preentrenados:** las bases no los prohíben.
+  - Alimentarlos con otros datos (ERA5, variables en niveles de presión) sí violaría la regla 7d.
+  - Ajustar con la data oficial un modelo preentrenado con reanálisis (Aurora, Prithvi) no está resuelto por escrito; habría que consultarlo a los organizadores.
+
+**Respuestas de los organizadores a las consultas del 25 nov:**
+
 - Se permite usar horas **futuras** del GFS.
 - La climatología y el DEM pueden ir junto a los pesos.
 - **El producto debe usar los pesos de una de las 2 submissions finales.** Un ensamble vale si ese mismo ensamble generó la submission.
 - Las estaciones del SENAMHI solo se pueden usar en el producto (nunca para entrenar ni para Kaggle).
-- El repo debe hacerse público antes del cierre (8 dic, 23:59).
-- Puntaje de la preselección: Kaggle 35 pts (según el leaderboard privado, ~70 % del test) y producto 65 pts.
+- El repo puede ser privado durante el desarrollo, pero debe hacerse público antes del cierre (8 dic, 23:59).
+
+**Puntaje de la preselección:** Kaggle 35 pts (proporcional al score privado frente al mejor; el privado es ~70 % del test) y producto 65 pts.
+
+> **Corrección (27 nov):** una versión anterior de esta sección atribuía a los organizadores la prohibición de usar «modelos fundacionales preentrenados en ERA5». Nadie la dijo: fue una inferencia nuestra, y las bases (7a) permiten cualquier modelo público.
 
 ### 1.4 Lo que aprendimos de los datos (EDA)
 

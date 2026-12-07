@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qasa · Cómo funciona</title>
+<meta name="description" content="Cómo Qasa baja el pronóstico global de 27 km a 3 km con IA, qué tan bien acierta la helada y qué falta comprobar con las estaciones del SENAMHI.">
+<meta property="og:title" content="Qasa · Metodología"><meta property="og:description" content="Cómo funciona Qasa y qué tan bien acierta la helada en la puna de Áncash."><meta property="og:image" content="/images/qasa_og.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/qasa_marca.css?v=7">
+<script src="/qasa_comun.js?v=6"></script>
+<style>
+body{margin:0;background:var(--lana);color:var(--ink);font-family:var(--sans);line-height:1.55}
+a{color:#1E5AA8}
+.wrap{max-width:1280px;margin:0 auto;padding:64px 40px 96px;box-sizing:border-box}
+.eyebrow{margin:0;font:600 13px var(--sans);letter-spacing:1.6px;text-transform:uppercase;color:var(--tierra)}
+h1{margin:14px 0 0;font-family:'Instrument Serif',serif;font-weight:400;font-size:clamp(44px,5.4vw,72px);line-height:1;letter-spacing:-1px}
+h1 em{color:var(--azul)}
+h2{margin:0 0 8px;font:400 clamp(30px,3.6vw,42px)/1.05 var(--serif)}
+.lead{margin:20px 0 0;max-width:780px;font-size:18px;color:var(--ink-2)}
+.block{margin-top:64px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px;margin-top:20px}
+.step{background:#fff;border:1px solid var(--linea);border-radius:20px;padding:20px}
+.step b{display:block;font:800 13px var(--sans);letter-spacing:.6px;color:var(--tierra);margin-bottom:8px}
+.step p{margin:0;color:var(--ink-2);font-size:16px}
+.mono{font-family:'JetBrains Mono',monospace;font-size:13px;background:#EDF1F5;border-radius:6px;padding:2px 6px}
+.lim{background:#FFF7EE;border:1px solid #F3D9BF;border-radius:18px;padding:22px 24px}
+.lim ul{margin:8px 0 0;padding-left:20px;color:#4A3A2C}
+.lim li{margin:6px 0}
+.qv-wrap{max-width:1280px;margin:0 auto;padding:96px 40px 104px}.qv-grid{margin-top:44px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;align-items:start}.qv-card{border:1px solid var(--linea);border-radius:20px;padding:24px 24px 18px;background:#fff}.qv-leg{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:14px;font-size:13px;color:#3E5068}.qv-t{width:100%;border-collapse:collapse;font-size:14px}.qv-t th{text-align:left;font:500 10.5px 'JetBrains Mono',monospace;letter-spacing:1.2px;color:#55657A;padding:0 10px 10px 0;border-bottom:1px solid #C9D3DD}.qv-t td{padding:12px 10px 12px 0;border-bottom:1px solid #E3E9EF;color:#1B2A3D;vertical-align:top}.qv-n{color:#55657A;font-size:12px}.qv-k{display:grid;gap:14px;margin-top:26px}.qv-k p{margin:0;color:#3E5068;font-size:15px;line-height:1.55}.qv-k b{color:#0F1B2A}.qv-tag{display:inline-block;font:600 11px 'JetBrains Mono',monospace;letter-spacing:1.2px;color:#8A4A12;background:#FCEBDD;border-radius:999px;padding:6px 12px}@media (max-width:980px){.qv-grid{grid-template-columns:1fr}}@media (max-width:760px){.qv-wrap{padding:72px 20px}.qv-scroll{overflow-x:auto}}
+.qv-grid{margin-top:24px;grid-template-columns:minmax(0,1fr)}
+.qv-grid>*{min-width:0}
+.qv-scroll{overflow-x:auto;max-width:100%}
+.eyebrow{font-size:12px}.step b{font-size:12px}.qv-t th{font-size:11.5px!important}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px;margin-top:20px}.kpi{background:#fff;border:1px solid var(--linea);border-radius:18px;padding:20px}.kpi strong{display:block;font:400 48px/1 var(--serif);color:var(--ink)}.kpi span{display:block;margin-top:8px;color:#3E5068;font-size:14px}
+.tag-prel{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:#FCEBDD;color:#8A4A12;font:600 11px "JetBrains Mono",monospace;letter-spacing:1px;vertical-align:middle}
+@media (max-width:560px){.top nav{flex-wrap:nowrap;gap:6px}.top .brand span{font-size:24px!important}}
+@media (max-width:760px){.wrap{padding:40px 20px 72px}}
+
+/* A1 · el viaje del dato, compacto */
+.a1-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;flex-wrap:wrap}
+.a1-cab h1{margin:10px 0 0;font-size:clamp(38px,4.4vw,56px)}
+.a1-cab .lead{margin:0;max-width:360px;font-size:15.5px}
+.a1-pasos{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr);margin-top:28px}
+.a1-p{background:#fff;border:1px solid var(--linea);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.a1-p.fin{border-color:var(--azul)}
+.a1-v{height:104px;border-radius:12px;overflow:hidden;background:var(--lana);position:relative}
+.a1-v img{width:100%;height:100%;object-fit:cover;object-position:center 40%;display:block}
+.a1-k{font:500 10.5px 'JetBrains Mono',monospace;letter-spacing:1.6px;color:var(--tierra)}
+.a1-p.fin .a1-k{color:var(--azul)}
+.a1-p h3{margin:0;font:400 22px/1.05 var(--serif)}
+.a1-p p{margin:0;font-size:13.5px;line-height:1.45;color:var(--ink-2)}
+.a1-fl{display:grid;place-items:center;color:#9C8B74}
+.a1-prob{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:12px 14px;box-sizing:border-box}
+.a1-prob div{display:flex;align-items:baseline;justify-content:space-between}
+.a1-prob b{font:400 40px/1 var(--serif);color:var(--noche)}
+.a1-prob small{font-size:11.5px;color:var(--ink-2)}
+.a1-barra{height:7px;border-radius:999px;background:#E6EDF5;overflow:hidden}.a1-barra i{display:block;width:50%;height:100%;background:var(--azul)}
+.a1-niv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px;box-sizing:border-box;align-content:center}
+.a1-niv span{padding:7px 4px;border-radius:9px;font-weight:800;font-size:11.5px;text-align:center}
+.a1-tg{background:var(--hielo-2)!important;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:10px 12px;box-sizing:border-box}
+.a1-tg span{align-self:flex-start;background:#fff;font-size:11.5px;line-height:1.35}
+.a1-tg .msj{border-radius:4px 12px 12px 12px;padding:6px 10px}
+.a1-tg .voz{display:flex;align-items:center;gap:6px;border-radius:12px;padding:4px 10px 4px 4px;font-size:11px}
+.a1-tg .voz i{width:20px;height:20px;border-radius:50%;background:var(--noche);display:grid;place-items:center}
+.a1-met{margin-top:18px;background:#fff;border:1px solid var(--linea);border-radius:20px;padding:18px 24px;display:grid;grid-template-columns:170px repeat(4,minmax(0,1fr));align-items:center;row-gap:14px}
+.a1-met>div:first-child b{display:block;font:400 26px/1.05 var(--serif)}
+.a1-met>div:first-child small{font-size:11.5px;color:var(--ink-3)}
+.a1-m{display:flex;flex-direction:column;gap:2px;padding:0 22px;border-left:1px solid #EDE5D8}
+.a1-m b{font:400 38px/1 var(--serif);color:var(--noche)}
+.a1-m span{font-size:12.5px;line-height:1.4;color:var(--ink-2)}
+.a1-no{margin-top:14px;display:flex;align-items:center;gap:16px;background:var(--noche);color:#fff;border-radius:18px;padding:14px 22px}
+.a1-no b{flex:none;font:500 10.5px 'JetBrains Mono',monospace;letter-spacing:1.8px;color:#E7B98A;white-space:nowrap}
+.a1-no span{flex:1 1 auto;min-width:0;font-size:14px;line-height:1.45;color:#D6E2F0}
+.a1-no a{flex:none;color:#fff;font-weight:700;white-space:nowrap}
+@media (max-width:1080px){.a1-pasos{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}.a1-fl{display:none}.a1-p{grid-column:span 2}.a1-p:nth-of-type(4),.a1-p:nth-of-type(5){grid-column:span 3}
+  .a1-met{grid-template-columns:repeat(2,minmax(0,1fr))}.a1-met>div:first-child{grid-column:1/-1}.a1-m{padding:0 16px 0 0;border-left:0}}
+@media (max-width:640px){.a1-pasos{grid-template-columns:repeat(2,minmax(0,1fr))}.a1-p,.a1-p:nth-of-type(4){grid-column:span 1}.a1-p.fin{grid-column:1/-1}
+  .a1-no{flex-direction:column;align-items:flex-start;gap:8px}}
+
+/* cómo usar el bot (propuesta 1: tres pasos y el celular) */
+.bot{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:64px;align-items:center}
+.bot-k{margin:0;font:600 12px var(--sans);letter-spacing:1.6px;text-transform:uppercase;color:var(--tierra)}.bot-k span{color:#229ED9}
+.bot h2{margin:6px 0 0;font-size:clamp(36px,4.2vw,54px)}.bot h2 em{color:var(--azul)}
+.bot-lead{margin:12px 0 0;max-width:620px;font-size:16px;color:var(--ink-2)}
+.bot-pasos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:26px}
+.bot-paso{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start}
+.bot-paso .n{width:44px;height:44px;border-radius:50%;background:var(--noche);color:#fff;display:grid;place-items:center;font:400 24px/1 var(--serif)}
+.bot-paso:last-child .n{background:var(--azul)}
+.bot-paso h3{margin:4px 0 0;font:400 26px/1.05 var(--serif)}
+.bot-paso p{margin:6px 0 0;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.bot-abajo{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:22px;margin-top:26px}
+.bot-cmds{display:flex;flex-direction:column;gap:10px}
+.bot-cmds>span{font:500 11px 'JetBrains Mono',monospace;letter-spacing:1.8px;color:var(--tierra)}
+.bot-cmd{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid var(--linea)}
+.bot-cmd code{font:500 15px 'JetBrains Mono',monospace;color:var(--azul);background:var(--hielo-2);border-radius:8px;padding:6px 8px;text-align:center}
+.bot-cmd span{font-size:14.5px}
+.bot-qr{background:#fff;border:1px solid var(--linea);border-radius:20px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.bot-qr img{width:140px;height:auto;display:block}
+.bot-qr b{font-size:14px;color:var(--noche)}
+.bot-qr a{padding:10px 16px;border-radius:999px;background:#229ED9;color:#fff;font-weight:800;font-size:13.5px;text-decoration:none}
+.bot-qr a:hover{background:#1A86BA}
+.bot-priv{margin:22px 0 0;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink-2)}
+.cel{margin:0;width:380px;max-width:100%;box-sizing:border-box;border-radius:46px;background:var(--noche);padding:12px;box-shadow:0 40px 80px -40px rgba(12,35,64,.7);justify-self:center}
+.cel-in{border-radius:36px;overflow:hidden;background:var(--hielo-2);display:flex;flex-direction:column}
+.cel-cab{display:flex;align-items:center;gap:10px;padding:16px;background:#fff;border-bottom:1px solid #DCE6F2}
+.cel-cab i{width:36px;height:36px;border-radius:50%;background:var(--noche);display:grid;place-items:center}
+.cel-cab span{display:flex;flex-direction:column;font-size:14px}.cel-cab small{font-size:11.5px;color:var(--ink-3)}
+.cel-chat{padding:12px;display:flex;flex-direction:column;gap:8px}
+.cel .b{max-width:86%;padding:9px 12px;border-radius:14px;font-size:13px;line-height:1.45;box-shadow:0 1px 0 rgba(12,35,64,.08)}
+.cel .bt{align-self:flex-start;background:#fff;border-bottom-left-radius:4px}
+.cel .yo{align-self:flex-end;background:#CFE3F7;border-bottom-right-radius:4px;font-family:'JetBrains Mono',monospace}
+.cel .kb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.cel .kb span{padding:8px 6px;border-radius:9px;background:rgba(255,255,255,.8);text-align:center;font-size:12px;font-weight:700;color:var(--noche)}
+.cel .kb .ok{grid-column:1/-1;background:var(--noche);color:#fff}
+.cel .hr{align-self:center;padding:3px 10px;border-radius:999px;background:rgba(12,35,64,.12);font-size:11px;font-weight:700;color:var(--noche)}
+.cel .voz{display:flex;align-items:center;gap:8px}
+.cel .voz i{width:30px;height:30px;border-radius:50%;background:#229ED9;display:grid;place-items:center;flex:none}
+.cel .punto{display:inline-block;width:9px;height:9px;border-radius:50%;background:#E9B949;margin-right:6px}
+.cel figcaption{padding:8px 0 2px;text-align:center;font-size:11.5px;color:#B9C9DC}
+@media (max-width:1080px){.bot{grid-template-columns:1fr;gap:40px}}
+@media (max-width:720px){.bot-pasos{grid-template-columns:1fr;gap:16px}.bot-abajo{grid-template-columns:1fr}}
+
+/* para quién: texto y cifras del censo a todo el ancho */
+.quien{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:48px;align-items:center}
+.quien p{margin:0 0 12px;max-width:620px;color:var(--ink-2);font-size:17px}
+.quien-cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.quien-cifras>div{background:#fff;border:1px solid var(--linea);border-radius:18px;padding:18px 20px}
+.quien-cifras strong{display:block;font:400 clamp(34px,3.4vw,46px)/1 var(--serif);color:var(--noche)}
+.quien-cifras span{display:block;margin-top:8px;font-size:14px;color:var(--ink-2)}
+.quien-cifras small{grid-column:1/-1;font-size:12.5px;color:var(--ink-3)}
+@media (max-width:900px){.quien{grid-template-columns:1fr;gap:20px}}
+@media (max-width:520px){.quien-cifras{grid-template-columns:1fr}}
+
+/* celular: el texto que se lee, al menos 14 px */
+@media (max-width:600px){
+  .a1-p p{font-size:15px}.a1-m span{font-size:14px}.a1-met>div:first-child small,.quien-cifras small{font-size:13px}
+  .a1-k{font-size:11.5px}.wrap>p[style]{font-size:13.5px!important}.a1-no span{font-size:15px}.a1-no b{font-size:11.5px}
+  .bot-cmd span,.bot-paso p{font-size:15px}.bot-qr a{font-size:14.5px}
+}
+</style></head><body>
+<header class="q-top"><div class="q-in">
+  <a class="q-logo" href="/" aria-label="Qasa, inicio">
+    <svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><path d="M3 28 L13 10 L18 18 L22 12 L31 28 Z" fill="#F5EFE6"/><path d="M13 10 L16.5 16 L14.5 15 L13 17 L11.5 15 L10 15.5 Z M22 12 L25 17.5 L23 16.8 L21.6 18 L20.5 16.5 Z" fill="#0C2340"/></svg>
+    <b>Qasa</b><span class="m"><strong>Alerta de heladas</strong><em>La noche de su rebaño</em></span>
+  </a>
+  <nav class="q-nav" aria-label="Pantallas"><a href="/">Su noche</a><a href="/mapa">Mapa</a><a href="/metodologia" aria-current="page">Cómo funciona</a></nav>
+</div></header>
+<main class="wrap">
+<div class="a1-cab">
+<div><p class="eyebrow">CÓMO FUNCIONA</p>
+<h1>Del pronóstico del mundo <em>a la noche de su rebaño.</em></h1></div>
+<p class="lead">Cinco pasos, todos los días, sin que nadie apriete un botón.</p>
+</div>
+
+<div class="a1-pasos">
+<article class="a1-p"><div class="a1-v"><img src="/images/qasa_lupa_27km.webp" alt="Temperatura de madrugada según el pronóstico global, en cuadros de 27 km" loading="lazy"></div>
+<span class="a1-k">1 · GFS · 27 KM</span><h3>El pronóstico del mundo</h3><p><a href="https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast" target="_blank" rel="noopener">NOAA</a> vía <a href="https://open-meteo.com/en/docs/gfs-api" target="_blank" rel="noopener">Open-Meteo</a>, 4 corridas al día.</p></article>
+<span class="a1-fl" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+<article class="a1-p"><div class="a1-v"><img src="/images/qasa_lupa_3km.webp" alt="La misma madrugada bajada a 3 km por Qasa AI" loading="lazy"></div>
+<span class="a1-k">2 · QASA AI · 3 KM</span><h3>Baja a cada ladera</h3><p>2,450 cuadros según altura y terreno.</p></article>
+<span class="a1-fl" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+<article class="a1-p"><div class="a1-v a1-prob"><div><b>50 %</b><small>bajo 0 °C</small></div><span class="a1-barra"><i></i></span></div>
+<span class="a1-k">3 · PROBABILIDAD</span><h3>¿Qué tan seguro?</h3><p>Calibrada por altura, fuera de muestra.</p></article>
+<span class="a1-fl" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+<article class="a1-p"><div class="a1-v a1-niv"><span style="background:var(--n0);color:var(--n0-t)">Sin aviso</span><span style="background:var(--n1);color:var(--n1-t)">Atención</span><span style="background:var(--azul);color:#fff">Helada</span><span style="background:var(--n3);color:#fff">Helada fuerte</span></div>
+<span class="a1-k">4 · AVISO</span><h3>Qué hacer y cuándo</h3><p>Nivel, hora más fría y acción.</p></article>
+<span class="a1-fl" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+<article class="a1-p fin"><div class="a1-v a1-tg"><span class="msj"><b>Laguna Parón: puede helar.</b></span><span class="voz"><i><svg width="8" height="8" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></i>Nota de voz</span></div>
+<span class="a1-k">5 · TELEGRAM · 5 P. M.</span><h3>Llega al celular</h3><p>Texto y voz de Elena, por zona.</p></article>
+</div>
+<p style="margin:10px 0 0;font-size:12.5px;color:var(--ink-3)">Imágenes 1 y 2: temperatura a las 4 a. m. del 7 de diciembre de 2026, del azul (−6 °C) al ocre (+14 °C).</p>
+
+<section class="a1-met" aria-label="Qué tan bien acierta">
+<div><b>Qué tan bien acierta</b><small>Fuera de muestra, frente al WRF</small></div>
+<div class="a1-m" style="border-left:0"><b>0.527</b><span>Puntaje de Qasa AI en el leaderboard de Kaggle</span></div>
+<div class="a1-m"><b>≈ 1 °C</b><span>Error de la mínima sobre los 3,500 m</span></div>
+<div class="a1-m"><b>54 %</b><span>Mejor que la climatología, sobre 4,500 m</span></div>
+<div class="a1-m"><b>95/100</b><span>Noches que heló cuando dijo 90–100 %</span></div>
+</section>
+
+<div class="a1-no"><b>TODAVÍA NO SABE</b><span>Aprendió del WRF, no de termómetros, y solo vio feb–jun 2024. En los fondos de valle sale más cálido que el SENAMHI: estamos reajustando esa corrección.</span></div>
+
+<section class="block quien" aria-labelledby="quien-t">
+<div>
+<h2 id="quien-t">Para quién</h2>
+<p>Para los criadores de la puna de Áncash y los técnicos que les avisan. Las heladas golpean sobre todo a las crías y a las madres preñadas, que el Estado busca proteger con cobertizos.</p>
+<p><b>La decisión que apoya Qasa:</b> encerrarlas antes de que oscurezca, dejar heno y agua, o no hacer nada.</p>
+</div>
+<div class="quien-cifras">
+<div><strong>680,686</strong><span><b>ovinos</b> · el 5.º rebaño del país</span></div>
+<div><strong>275,292</strong><span><b>vacunos</b></span></div>
+<div><strong>5,066</strong><span>alpacas, pocas en Áncash</span></div>
+<small>IV Censo Nacional Agropecuario 2012 (INEI)</small>
+</div>
+</section>
+
+
+<section class="block bot" id="bot" aria-labelledby="bot-t">
+<div>
+<p class="bot-k">Su aviso en el celular · <span>Telegram</span></p>
+<h2 id="bot-t">Así se usa <em>el bot de Qasa.</em></h2>
+<p class="bot-lead">Gratis y sin registrar su número. Si nunca usó un bot, es como escribirle a una persona: usted toca y Qasa responde.</p>
+<div class="bot-pasos">
+<div class="bot-paso"><span class="n">1</span><div><h3>Abra el bot</h3><p>Escanee el código o toque «Abrir en Telegram». Luego toque <b>Iniciar</b>.</p></div></div>
+<div class="bot-paso"><span class="n">2</span><div><h3>Elija sus zonas</h3><p>Toque una o varias estancias; se marcan con un visto. Al terminar, toque <b>Listo</b>.</p></div></div>
+<div class="bot-paso"><span class="n">3</span><div><h3>Reciba el aviso</h3><p>Cada tarde a las <b>5 p. m.</b>, una nota de voz y el texto por cada zona.</p></div></div>
+</div>
+<div class="bot-abajo">
+<div class="bot-cmds"><span>LO QUE PUEDE ESCRIBIRLE</span>
+<div class="bot-cmd"><code>/hoy</code><span>El aviso de esta noche, ahora mismo.</span></div>
+<div class="bot-cmd"><code>/zona</code><span>Elegir o cambiar sus zonas.</span></div>
+<div class="bot-cmd"><code>/parar</code><span>Dejar de recibir avisos. Para volver: /zona.</span></div>
+</div>
+<div class="bot-qr"><img src="/images/qasa_qr_telegram.png" alt="Código QR del bot @qasa_heladas_bot" width="140" height="134" loading="lazy"><b>@qasa_heladas_bot</b><a href="https://t.me/qasa_heladas_bot" target="_blank" rel="noopener">Abrir en Telegram</a></div>
+</div>
+<p class="bot-priv"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F5A3A" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Solo guardamos el número de este chat y sus zonas. Nunca su teléfono ni su nombre.</p>
+</div>
+<figure class="cel" aria-label="Ejemplo de la conversación con el bot">
+<div class="cel-in">
+<div class="cel-cab"><i><svg width="20" height="12" viewBox="0 0 30 18" aria-hidden="true"><path d="M0 18 L9 4 L14 11 L19 3 L30 18Z" fill="#F5EFE6"/></svg></i><span><b>Qasa · Heladas</b><small>bot</small></span></div>
+<div class="cel-chat">
+<span class="b yo">/start</span>
+<span class="b bt"><b>Allinllachu.</b> Soy Qasa: le aviso cada tarde, a las 5 p. m., si esta noche hiela en su zona.<br>¿Dónde están sus estancias? <b>Puede elegir varias.</b></span>
+<div class="kb"><span>✓ Conococha</span><span>Pastoruri</span><span>Puna de Cátac</span><span>Querococha</span><span>Llanganuco</span><span>✓ Laguna Parón</span><span class="ok">Listo</span></div>
+<span class="hr">Hoy · 5:00 p. m.</span>
+<span class="b bt voz"><i><svg width="11" height="11" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></i>Nota de voz de Elena</span>
+<span class="b bt"><span class="punto"></span><b>Laguna Parón</b> · noche del dom 6 al lun 7 dic<br><b>Puede helar</b> · lo más frío 0.4 °C a las 5 a. m. · 50 % de helada<br><br>Antes de las 6 p. m., tenga listo el cobertizo.<br>Saque al rebaño cuando el sol caliente.<br><i style="color:var(--ink-3)">Qasa · pronóstico de Qasa AI a 3 km</i></span>
+</div>
+</div>
+<figcaption>Ejemplo real del 6 de diciembre de 2026</figcaption>
+</figure>
+</section>
+
+
+</main>
+<footer class="q-pie"><div class="q-in">
+  <p>Qasa · Equipo SciTeX · Hackathon IA PUCP 2026</p>
+  <p>Fuentes: INEI, IV CENAGRO 2012 · SENAMHI, Dirección Zonal 4 · Validación propia, fuera de muestra</p>
+</div></footer>
+</body></html>

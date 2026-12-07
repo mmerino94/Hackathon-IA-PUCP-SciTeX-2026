@@ -213,7 +213,7 @@ Ganancias esperadas en CV. Cada paso pasa por la regla de decisión (IC90 > 0 y 
 
 - **GAN o difusión:** no mejoran el RMSE y alucinan estructura (Mardani 2025; Tomasi 2025; Annau 2023).
 - **Transformers, operadores neuronales o más atención:** ganan 2 % o menos incluso con mucha data, y lo nuestro ya dio −0.0001.
-- **Modelos fundacionales** (ClimaX, Prithvi, Aurora): se entrenaron con ERA5, así que chocan con la regla d, y el preentrenamiento aportó ~0.
+- **Modelos fundacionales** (ClimaX, Prithvi, Aurora): las bases (7a) permiten modelos públicos, pero esperan variables en altura y resoluciones que la data oficial no trae. Alimentarlos con ERA5 u otros datos violaría la regla 7d (solo data oficial), y el preentrenamiento aportó ~0. *(Corregido el 27 nov: antes decía que «chocan con la regla d» solo por haberse entrenado con ERA5; eso no está en las bases.)*
 - **Restricciones de conservación** (Harder 2023): suponen que el GFS es el promedio del WRF, y no lo es.
 - **Más semillas, stacking por hora o terreno, recencia, encoger hacia la climatología:** ya medido, no suma.
 

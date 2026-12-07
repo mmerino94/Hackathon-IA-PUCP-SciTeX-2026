@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0C2340">
+<title>Qasa · El mapa de la helada, ladera por ladera</title>
+<meta name="description" content="Busque su caserío y vea si esta noche hiela: pronóstico de Qasa AI a 3 km, ajustado por la altura de cada ladera, sobre el mapa de OpenStreetMap.">
+<meta property="og:title" content="Qasa · El mapa de la helada">
+<meta property="og:description" content="La helada de esta noche en la puna de Áncash, ladera por ladera.">
+<meta property="og:image" content="/images/qasa_og.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/qasa_marca.css?v=7">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/qasa_comun.js?v=6"></script>
+<style>
+.cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 28px}
+.cab h1{margin:6px 0 0;font:400 clamp(38px,4.6vw,58px)/1 var(--serif)}
+.cab h1 em{color:var(--azul)}
+.kick{margin:0;font:600 13px var(--sans);letter-spacing:1.6px;text-transform:uppercase;color:var(--tierra)}
+.kick span{color:var(--azul)}
+/* buscador */
+.busca{position:relative;width:min(440px,100%)}
+.busca label{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:999px;background:#fff;border:2px solid var(--noche)}
+.busca input{flex:1;min-width:0;border:0;outline:0;font:700 16px var(--sans);color:var(--ink);background:transparent}
+.busca ul{position:absolute;z-index:1200;left:0;right:0;top:calc(100% + 6px);margin:0;padding:6px 0;list-style:none;background:#fff;border:1px solid var(--linea);border-radius:18px;box-shadow:var(--sombra);max-height:340px;overflow:auto}
+.busca li{padding:10px 16px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.busca li b{font-size:15px}
+.busca li span{font-size:12.5px;color:var(--ink-2)}
+.busca li[aria-selected="true"],.busca li:hover{background:var(--hielo-2)}
+/* controles */
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.ctrl select{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--linea);background:#fff;font-weight:700;font-size:15px}
+.tog{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--linea);background:#fff;font-weight:700;font-size:14px;cursor:pointer}
+.tog input{accent-color:var(--noche);width:18px;height:18px}
+.capas summary{display:none}
+.capas-in{display:flex;flex-wrap:wrap;gap:10px}
+/* mapa */
+.marco{position:relative;margin-top:16px;border-radius:26px;overflow:hidden;border:1px solid var(--linea);box-shadow:var(--sombra)}
+#mapa{height:clamp(480px,72vh,780px);background:#E9E1D3}
+.pixelado{image-rendering:pixelated}
+.multiplica{mix-blend-mode:multiply}
+.lu{pointer-events:auto}
+.lu span{display:inline-flex;align-items:center;gap:5px;transform:translate(-5px,-50%);white-space:nowrap;font:700 11.5px var(--sans);color:#1E1712;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;cursor:pointer}
+.lu span::before{content:"";width:7px;height:7px;border-radius:50%;background:#1E1712;box-shadow:0 0 0 1.5px #fff;flex:none}
+.lu.pueblo span{font-size:12.5px}
+.lu.ciudad span{font:800 14px var(--sans);letter-spacing:.4px;text-transform:uppercase}
+.lu.ciudad span::before{width:9px;height:9px}
+.busca .ayuda{padding:8px 16px 4px;font:600 11.5px var(--sans);letter-spacing:1px;text-transform:uppercase;color:var(--ink-3);cursor:default}
+.ley{position:absolute;z-index:900;left:14px;top:14px;width:250px;background:rgba(255,255,255,.96);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px -14px rgba(12,35,64,.4);font-size:14px}
+.ley div{display:flex;align-items:center;gap:10px}
+.ley i{width:18px;height:18px;border-radius:5px;flex:none}
+.ley p{margin:4px 0 0;font-size:12.5px;line-height:1.45;color:var(--ink-2)}
+.zona-et{pointer-events:none}
+.zona-et.dentro span{transform:translate(-50%,40%)}
+.volver{position:absolute;z-index:950;left:50%;top:14px;transform:translateX(-50%);border:0;border-radius:999px;background:#0C2340;color:#fff;padding:11px 18px;font:800 14px var(--sans);box-shadow:var(--sombra);cursor:pointer}
+.volver[hidden]{display:none}
+.zona-et span{display:inline-block;transform:translate(-50%,-130%);white-space:nowrap;padding:5px 12px;border-radius:999px;background:#0C2340;color:#fff;font:800 12.5px var(--sans);box-shadow:0 4px 12px rgba(12,35,64,.3)}
+.lim-sw{border:2.5px dashed #0C2340;border-radius:4px;box-sizing:border-box;background:transparent}
+.hoya-sw{background:repeating-linear-gradient(45deg,#0C2340 0 2px,#fff 2px 6px);border:1.5px solid #0C2340;box-sizing:border-box}
+.ficha{position:absolute;z-index:900;right:14px;bottom:14px;width:340px;background:#fff;border-radius:24px;padding:18px 20px;box-shadow:0 24px 50px -20px rgba(12,35,64,.55);display:flex;flex-direction:column;gap:8px}
+.ficha[hidden],.ficha [hidden]{display:none!important}
+.ficha .k{font:500 11.5px var(--mono);letter-spacing:1.4px;color:var(--ink-2);text-transform:uppercase}
+.ficha .frase{font:italic 400 48px/1 var(--serif)}
+.ficha .acc{font-size:15px;font-weight:700;line-height:1.4}
+.ficha .datos{display:flex;gap:18px;padding-top:8px;border-top:1px solid #EDE5D8;font-size:13.5px;color:var(--ink-2)}
+.ficha .datos b{color:var(--ink)}
+.ficha .hoya{background:#E8F0FA;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.4}
+.ficha .tres{font-size:12px;color:var(--ink-3)}
+.ficha .bts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.ficha .bts a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;font-weight:800;font-size:13.5px;text-decoration:none}
+.ficha .cerrar{position:absolute;right:12px;top:12px;width:34px;height:34px;border:0;border-radius:50%;background:#F1EBE1;font:700 16px var(--sans);color:var(--ink-2);cursor:pointer}
+.n0{color:var(--n0-t)}.n1{color:#9A6A0B}.n2{color:var(--azul)}.n3{color:var(--n3)}
+.aviso-mapa{margin:12px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink-2);max-width:980px}
+.estado{margin:10px 0 0;font-size:14px;color:var(--ink-2)}
+@media (max-width:760px){
+  .ctrl{gap:8px}
+  .capas summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--linea);background:#fff;font-weight:800;font-size:14px;cursor:pointer;list-style:none}
+  .capas summary::-webkit-details-marker{display:none}
+  .capas summary::after{content:"▾"}
+  .capas[open] summary::after{content:"▴"}
+  .capas-in{margin-top:8px;flex-direction:column;align-items:flex-start}
+  .zona-et span{font-size:11px;padding:4px 10px}
+  #mapa{height:clamp(420px,62vh,560px)}
+  .ley{position:static;width:auto;border-radius:0;box-shadow:none;border-top:1px solid var(--linea);flex-direction:row;flex-wrap:wrap;gap:6px 14px;padding:12px 14px;font-size:13px}
+  .ley p{display:none}
+  .ficha{position:static;width:auto;border-radius:0 0 26px 26px;box-shadow:none;border-top:1px solid var(--linea)}
+}
+
+@media (max-width:760px){.ley{font-size:14px}.aviso-mapa{font-size:14px}.ficha .tres{font-size:13px}.ficha .datos{font-size:14px}}
+</style>
+</head>
+<body>
+<header class="q-top"><div class="q-in">
+  <a class="q-logo" href="/" aria-label="Qasa, inicio">
+    <svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><path d="M3 28 L13 10 L18 18 L22 12 L31 28 Z" fill="#F5EFE6"/><path d="M13 10 L16.5 16 L14.5 15 L13 17 L11.5 15 L10 15.5 Z M22 12 L25 17.5 L23 16.8 L21.6 18 L20.5 16.5 Z" fill="#0C2340"/></svg>
+    <b>Qasa</b><span class="m"><strong>Alerta de heladas</strong><em>La noche de su rebaño</em></span>
+  </a>
+  <nav class="q-nav" aria-label="Pantallas"><a href="/">Su noche</a><a href="/mapa" aria-current="page">Mapa</a><a href="/metodologia">Cómo funciona</a></nav>
+</div></header>
+<div class="q-demo" id="q-demo" hidden><div class="q-in"></div></div>
+
+<main class="q-main">
+  <div class="cab">
+    <div>
+      <p class="kick">El mapa de la helada · <span id="k-noche">esta noche</span></p>
+      <h1>La helada, <em>ladera por ladera.</em></h1>
+    </div>
+    <div class="busca">
+      <label for="buscar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0C2340" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="buscar" type="search" placeholder="Busque su caserío o pueblo" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="resultados" aria-autocomplete="list"></label>
+      <ul id="resultados" role="listbox" aria-label="Lugares encontrados" hidden></ul>
+    </div>
+  </div>
+
+  <div class="ctrl">
+    <select id="noche" aria-label="Noche"></select>
+    <details class="capas" id="capas" open>
+      <summary>Capas del mapa</summary>
+      <div class="capas-in">
+        <label class="tog"><input type="checkbox" id="t-hoyas" checked> Dónde el frío se junta</label>
+        <label class="tog"><input type="checkbox" id="t-nombres" checked> Nombres de pueblos y caseríos</label>
+        <label class="tog"><input type="checkbox" id="t-cuadros"> Ver los cuadros de 3 km de Qasa AI</label>
+      </div>
+    </details>
+  </div>
+
+  <div class="marco">
+    <div id="mapa" role="region" aria-label="Mapa de la helada. Toque un lugar para ver su noche."></div>
+    <div class="ley" aria-label="Leyenda">
+      <div><i style="background:#8C182C"></i>Aquí hiela fuerte</div>
+      <div><i style="background:var(--azul)"></i>Aquí hiela</div>
+      <div><i style="background:#F2B228"></i>Aquí puede helar</div>
+      <div><i style="background:var(--lana);border:1px solid #D6CBB8"></i>Sin color: no hiela</div>
+      <div><i class="hoya-sw"></i>Aquí el frío se junta</div>
+      <div><i class="lim-sw"></i>Zona que cubre Qasa</div>
+      <p id="ley-nota">Pronóstico de Qasa AI a 3 km, ajustado por la altura de cada ladera.</p>
+    </div>
+    <button class="volver" id="volver" type="button" hidden>Volver a la zona de Qasa</button>
+    <aside class="ficha" id="ficha" hidden aria-live="polite">
+      <button class="cerrar" id="cerrar" type="button" aria-label="Cerrar">×</button>
+      <span class="k" id="f-k"></span>
+      <b class="frase" id="f-frase"></b>
+      <span class="acc" id="f-acc"></span>
+      <div class="datos" id="f-datos"><span>Lo más frío <b id="f-min"></b></span><span>Probabilidad <b id="f-p"></b></span></div>
+      <div class="hoya" id="f-hoya" hidden>Este lugar está en una hondonada: de noche el frío se junta aquí. Prepárese como si helara un poco más.</div>
+      <span class="tres" id="f-tres"></span>
+      <div class="bts" id="f-bts">
+        <a id="f-noche" href="/" style="background:var(--noche);color:#fff">Ver la noche hora a hora</a>
+        <a id="f-tg" href="https://t.me/qasa_heladas_bot" target="_blank" rel="noopener" style="background:#229ED9;color:#fff">Aviso por Telegram</a>
+      </div>
+    </aside>
+  </div>
+  <p class="estado" id="estado">Cargando el mapa…</p>
+  <p class="aviso-mapa">Cómo se arma: Qasa AI pronostica cada cuadro de 3 km; dentro de cada cuadro, el mapa reparte la mínima según la altura real del terreno (Copernicus, 30 m), usando cuánto baja la temperatura con la altura esa misma noche según Qasa AI. No es un pronóstico a 30 m ni está validado aún con estaciones. Con «Ver los cuadros de 3 km» se ve el dato original. Mapa base © colaboradores de OpenStreetMap. Caseríos: OpenStreetMap (ODbL).</p>
+</main>
+
+<footer class="q-pie"><div class="q-in">
+  <p>Qasa · Equipo SciTeX · Hackathon IA PUCP 2026 · <a href="https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast" target="_blank" rel="noopener">GFS de la NOAA</a> vía <a href="https://open-meteo.com/en/docs/gfs-api" target="_blank" rel="noopener">Open-Meteo</a> → Qasa AI a 3 km → ajuste por terreno → probabilidad calibrada</p>
+  <p><a href="/metodologia" data-conserva>Cómo funciona y cómo lo validamos</a></p>
+</div></footer>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const st = { noche: 0, mapa: null, capas: {}, zonas: [], lugares: null, marca: null, sel: -1 };
+  const CLASE = { "Sin aviso": "n0", "Atención": "n1", "Helada": "n2", "Helada fuerte": "n3" };
+  const url = (ruta, extra = {}) => { const p = new URLSearchParams({ night: String(st.noche), ...extra }); if (Q.fecha) p.set("date", Q.fecha); return `${ruta}?${p}`; };
+  const quitarTildes = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const slug = (z) => quitarTildes(Q.corto(z)).replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).join("-");
+  const km = (a, b, c, d) => Math.hypot((a - c) * 111, (b - d) * 111 * Math.cos(a * Math.PI / 180));
+
+  // ---------- el mapa base: OpenStreetMap (los mosaicos gratuitos de CARTO ahora piden clave).
+  // Para publicar con mucho tráfico, cambiar a un proveedor (MapTiler, Stadia) o a un archivo PMTiles propio:
+  // la política de tile.openstreetmap.org no permite uso intensivo.
+  const mapa = L.map("mapa", { zoomControl: false, scrollWheelZoom: false, attributionControl: true });
+  L.control.zoom({ position: "topright", zoomInTitle: "Acercar", zoomOutTitle: "Alejar" }).addTo(mapa);
+  mapa.on("focus click", () => mapa.scrollWheelZoom.enable());
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 17,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a>' }).addTo(mapa);
+
+  // ---------- el límite: hasta dónde llega el pronóstico de Qasa AI (la grilla de 3 km del reto)
+  function limite(b) {
+    st.zona = L.latLngBounds(b);
+    const [[S, W], [N, E]] = b;
+    L.polygon([[[-89, -179], [-89, 179], [89, 179], [89, -179]], [[S, W], [N, W], [N, E], [S, E]]],
+      { stroke: false, fillColor: "#0C2340", fillOpacity: 0.28, interactive: false }).addTo(mapa);
+    L.rectangle(b, { color: "#0C2340", weight: 2.5, dashArray: "8 7", fill: false, interactive: false }).addTo(mapa);
+    st.et = L.marker([N, (W + E) / 2], { interactive: false, keyboard: false, zIndexOffset: 1000,
+      icon: L.divIcon({ className: "zona-et", html: "<span>Zona que cubre Qasa</span>", iconSize: null }) });
+    mapa.on("moveend zoomend resize", ubicarEtiqueta);
+    ubicarEtiqueta();
+  }
+
+  // la etiqueta siempre a la vista: sobre el borde norte si se ve; si no, arriba de la parte visible de la zona
+  function ubicarEtiqueta() {
+    if (!st.zona || !st.et) return;
+    const v = mapa.getBounds().pad(-0.04), z = st.zona;
+    if (!v.intersects(z)) { st.et.remove(); $("volver").hidden = false; return; }
+    $("volver").hidden = true;
+    const w = Math.max(z.getWest(), v.getWest()), e = Math.min(z.getEast(), v.getEast());
+    const enBorde = z.getNorth() <= v.getNorth();
+    const lat = enBorde ? z.getNorth() : v.getNorth();
+    st.et.setLatLng([lat, (w + e) / 2]).addTo(mapa);
+    const el = st.et.getElement(); if (el) el.classList.toggle("dentro", !enBorde);
+  }
+
+  function capas(bounds) {
+    Object.values(st.capas).forEach((c) => c && mapa.removeLayer(c));
+    st.capas.fino = L.imageOverlay(url("/api/fino.png"), bounds, { opacity: 0.85, className: "multiplica", interactive: false }).addTo(mapa);
+    st.capas.cuadros = L.imageOverlay(url("/api/cuadros.png"), bounds, { opacity: 0.85, className: "pixelado multiplica", interactive: false });
+    st.capas.hoyas = L.imageOverlay("/images/qasa_hoyas.png", bounds, { opacity: 0.9, interactive: false });
+    if ($("t-hoyas").checked) st.capas.hoyas.addTo(mapa);
+    if ($("t-cuadros").checked) { mapa.removeLayer(st.capas.fino); st.capas.cuadros.addTo(mapa); }
+  }
+  $("t-hoyas").addEventListener("change", (e) => e.target.checked ? st.capas.hoyas.addTo(mapa) : mapa.removeLayer(st.capas.hoyas));
+  $("t-cuadros").addEventListener("change", (e) => {
+    if (e.target.checked) { mapa.removeLayer(st.capas.fino); st.capas.cuadros.addTo(mapa); $("ley-nota").textContent = "Cuadros de 3 km de Qasa AI, tal como los calcula el modelo."; }
+    else { mapa.removeLayer(st.capas.cuadros); st.capas.fino.addTo(mapa); $("ley-nota").textContent = "Pronóstico de Qasa AI a 3 km, ajustado por la altura de cada ladera."; }
+  });
+
+  // ---------- la ficha de un punto
+  async function mostrar(lat, lon, nombre, detalle) {
+    if (st.marca) mapa.removeLayer(st.marca);
+    st.marca = L.circleMarker([lat, lon], { radius: 9, color: "#fff", weight: 4, fillColor: "#0C2340", fillOpacity: 1 }).addTo(mapa);
+    $("ficha").hidden = false; $("f-datos").hidden = false; $("f-bts").hidden = false;
+    $("f-k").textContent = nombre ? `${nombre} · buscando…` : "Calculando…";
+    try {
+      const p = await Q.api("/api/punto", { night: String(st.noche), lat: lat.toFixed(5), lon: lon.toFixed(5) });
+      const frase = Q.FRASE[p.nivel] || p.nivel;
+      $("f-k").textContent = `${nombre || "Este lugar"} · ${Q.alt(p.alturaM)}`;
+      $("f-frase").textContent = frase; $("f-frase").className = "frase " + (CLASE[p.nivel] || "");
+      $("f-acc").textContent = p.accion;
+      $("f-min").textContent = Q.gradosC(p.minimaC); $("f-p").textContent = Q.pct(p.probabilidad0);
+      $("f-hoya").hidden = !p.hondonada;
+      $("f-tres").textContent = `Cuadro de 3 km de Qasa AI: ${Q.gradosC(p.cuadro3km.minimaC)} a ${Q.alt(p.cuadro3km.alturaM)}${detalle ? " · " + detalle : ""}.`;
+      const z = st.zonas.reduce((b, x) => km(lat, lon, x.latitude, x.longitude) < km(lat, lon, b.latitude, b.longitude) ? x : b, st.zonas[0]);
+      if (z) {
+        $("f-noche").href = Q.conFecha(`/?zona=${encodeURIComponent(z.name)}`); $("f-noche").textContent = `Noche hora a hora en ${Q.corto(z.name)}`;
+        $("f-tg").href = `https://t.me/qasa_heladas_bot?start=${slug(z.name)}`; $("f-tg").textContent = `Aviso de ${Q.corto(z.name)} por Telegram`;
+      }
+    } catch (e) {
+      $("f-k").textContent = nombre || "Este lugar"; $("f-frase").textContent = ""; $("f-acc").textContent = e.message;
+    }
+  }
+  $("volver").addEventListener("click", () => st.zona && mapa.fitBounds(st.zona, { padding: [10, 10] }));
+  $("cerrar").addEventListener("click", () => { $("ficha").hidden = true; if (st.marca) mapa.removeLayer(st.marca); });
+  mapa.on("click", (e) => {
+    if (st.zona && !st.zona.contains(e.latlng)) {
+      if (st.marca) mapa.removeLayer(st.marca);
+      $("ficha").hidden = false; $("f-hoya").hidden = true; $("f-datos").hidden = true; $("f-bts").hidden = true;
+      $("f-k").textContent = "Fuera de la zona"; $("f-frase").textContent = ""; $("f-min").textContent = "—"; $("f-p").textContent = "—";
+      $("f-acc").textContent = "Qasa todavía no pronostica aquí. Toque dentro de la línea punteada: la puna de Áncash, de Conococha a Parón.";
+      $("f-tres").textContent = ""; return;
+    }
+    mostrar(e.latlng.lat, e.latlng.lng);
+  });
+
+  // ---------- el buscador de caseríos (OpenStreetMap)
+  const lista = $("resultados"), caja = $("buscar");
+  function pintarResultados(items, titulo) {
+    st.res = items; st.sel = items.length ? 0 : -1;
+    const cab = titulo ? [Object.assign(document.createElement("li"), { className: "ayuda", textContent: titulo, role: "presentation" })] : [];
+    lista.replaceChildren(...cab, ...items.map((x, i) => {
+      const li = document.createElement("li"); li.setAttribute("role", "option"); li.id = "r" + i; li.setAttribute("aria-selected", i === 0 ? "true" : "false");
+      const b = document.createElement("b"); b.textContent = x.n;
+      const s = document.createElement("span"); s.textContent = [Q.mayus(x.t), x.cerca].filter(Boolean).join(" · ");
+      li.append(b, s); li.addEventListener("mousedown", (ev) => { ev.preventDefault(); elegir(x); }); return li;
+    }));
+    lista.hidden = !items.length; caja.setAttribute("aria-expanded", items.length ? "true" : "false");
+  }
+  function elegir(x) {
+    lista.hidden = true; caja.value = x.n; caja.setAttribute("aria-expanded", "false");
+    mapa.setView([x.lat, x.lon], 13); mostrar(x.lat, x.lon, x.n, x.cerca);
+  }
+  async function lugares() {
+    if (!st.lugares) { const d = await (await fetch("/api/caserios")).json(); st.lugares = d.lugares.map((x) => ({ ...x, k: quitarTildes(x.n) })); }
+    return st.lugares;
+  }
+  // sin escribir nada: sugerir las ciudades, para quien no recuerda el nombre de su caserío
+  caja.addEventListener("focus", async () => {
+    if (caja.value.trim()) return;
+    const cs = (await lugares()).filter((x) => x.t === "ciudad");
+    pintarResultados(cs, "Empiece por la ciudad más cercana, o toque el mapa");
+  });
+  caja.addEventListener("input", async () => {
+    const q = quitarTildes(caja.value.trim());
+    if (q.length < 2) { pintarResultados([]); return; }
+    await lugares();
+    const empieza = st.lugares.filter((x) => x.k.startsWith(q)), contiene = st.lugares.filter((x) => !x.k.startsWith(q) && x.k.includes(q));
+    pintarResultados([...empieza, ...contiene].slice(0, 8));
+  });
+  caja.addEventListener("keydown", (e) => {
+    if (lista.hidden || !st.res) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); st.sel = (st.sel + (e.key === "ArrowDown" ? 1 : st.res.length - 1)) % st.res.length;
+      [...lista.querySelectorAll('[role="option"]')].forEach((li, i) => li.setAttribute("aria-selected", i === st.sel ? "true" : "false")); caja.setAttribute("aria-activedescendant", "r" + st.sel);
+    } else if (e.key === "Enter" && st.sel >= 0) { e.preventDefault(); elegir(st.res[st.sel]); }
+    else if (e.key === "Escape") { lista.hidden = true; }
+  });
+  caja.addEventListener("blur", () => setTimeout(() => { lista.hidden = true; }, 150));
+
+  // ---------- nombres de ciudades, pueblos y caseríos (OpenStreetMap), según el acercamiento
+  st.nombres = L.layerGroup().addTo(mapa);
+  async function pintarNombres() {
+    st.nombres.clearLayers();
+    if (!$("t-nombres").checked) return;
+    const z = mapa.getZoom(), v = mapa.getBounds();
+    const min = { ciudad: 0, pueblo: 10, "caserío": 12, paraje: 13, lugar: 13 };
+    const rango = (t) => (t === "ciudad" ? 0 : t === "pueblo" ? 1 : 2);
+    const cand = (await lugares()).filter((x) => z >= (min[x.t] ?? 13) && v.contains([x.lat, x.lon]))
+      .sort((a, b) => rango(a.t) - rango(b.t));
+    // sin nombres encimados: cada uno ocupa una caja en pantalla; si choca con uno ya puesto (o con la leyenda), se omite
+    const tapados = [], ley = document.querySelector(".ley"), marco = $("mapa").getBoundingClientRect();
+    if (ley && getComputedStyle(ley).position === "absolute") {
+      const r = ley.getBoundingClientRect(); tapados.push([r.left - marco.left, r.top - marco.top, r.right - marco.left, r.bottom - marco.top]);
+    }
+    const choca = (b) => tapados.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+    let puestos = 0;
+    for (const x of cand) {
+      if (puestos >= 160) break;
+      const pt = mapa.latLngToContainerPoint([x.lat, x.lon]);
+      const ancho = x.n.length * (x.t === "ciudad" ? 9.5 : 7) + 16, alto = x.t === "ciudad" ? 20 : 16;
+      const caja = [pt.x - 6, pt.y - alto / 2 - 2, pt.x + ancho, pt.y + alto / 2 + 2];
+      if (choca(caja)) continue;
+      tapados.push(caja); puestos++;
+      L.marker([x.lat, x.lon], { keyboard: false,
+        icon: L.divIcon({ className: "lu " + (x.t === "ciudad" ? "ciudad" : x.t === "pueblo" ? "pueblo" : "caserio"), html: `<span>${x.n.replace(/[<>&]/g, "")}</span>`, iconSize: null }) })
+        .on("click", (e) => { L.DomEvent.stopPropagation(e); mostrar(x.lat, x.lon, x.n, x.cerca); })
+        .addTo(st.nombres);
+    }
+  }
+  mapa.on("moveend zoomend", pintarNombres);
+  $("t-nombres").addEventListener("change", pintarNombres);
+
+  // en el celular, las capas empiezan plegadas para que el mapa quede arriba
+  if (matchMedia("(max-width:760px)").matches) $("capas").open = false;
+
+  // ---------- carga
+  async function cargar(primera) {
+    $("estado").textContent = "Calculando el mapa de esta noche…";
+    try {
+      const f = await Q.api("/api/fino", { night: String(st.noche) });
+      if (primera) {
+        $("noche").replaceChildren(...f.nights.map((et, i) => { const o = document.createElement("option"); o.value = i; o.textContent = Q.mayus(et); return o; }));
+        mapa.fitBounds(f.bounds, { padding: [10, 10] });
+        mapa.setMinZoom(mapa.getZoom());                                   // no alejarse más allá de la zona de Qasa
+        mapa.setMaxBounds(L.latLngBounds(f.bounds).pad(0.15));
+        limite(f.bounds);
+      }
+      $("noche").value = String(st.noche);
+      $("k-noche").textContent = Q.nocheLarga(f.night);
+      capas(f.bounds);
+      $("estado").textContent = `${Q.mayus(Q.nocheLarga(f.night))} · pronóstico calculado el ${Q.actualizado(f.updatedAt)} · esa noche la temperatura baja unos ${Math.abs(f.gammaCPerKm).toFixed(1)} °C por cada 1,000 m de subida.`;
+      if (st.marca && !$("ficha").hidden) { const ll = st.marca.getLatLng(); mostrar(ll.lat, ll.lng, null); }
+    } catch (e) { $("estado").textContent = "No se pudo cargar el mapa: " + e.message; }
+  }
+  $("noche").addEventListener("change", (e) => { st.noche = Number(e.target.value); cargar(false); });
+  Q.api("/api/zones").then((zs) => {
+    st.zonas = zs;
+    zs.forEach((z) => L.circleMarker([z.latitude, z.longitude], { radius: 6, color: "#fff", weight: 2, fillColor: "#0C2340", fillOpacity: 1 })
+      .bindTooltip(Q.corto(z.name), { direction: "right", offset: [8, 0] })
+      .on("click", (e) => { L.DomEvent.stopPropagation(e); mostrar(z.latitude, z.longitude, Q.corto(z.name), "zona de pastoreo"); })
+      .addTo(mapa));
+  }).catch(() => {});
+  cargar(true).then(pintarNombres);
+})();
+</script>
+</body>
+</html>

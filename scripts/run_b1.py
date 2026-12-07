@@ -24,6 +24,7 @@ import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import numpy as np
+import pandas as pd
 import torch
 import torch.nn.functional as F
 
@@ -43,7 +44,20 @@ from hackathon.nn import get_device, metric_loss
 CFG = dict(width=32, dropout=0.1, lr=2e-3, wd=1e-4, batch=32, epochs=30, ema=0.995, ruido=0.5, bloque=5, gfs=False,
            gfs_lags=[-3, 0, 3], ruido_tipo="gauss", relieve=False, refinador=False, pesos_var=None,
            viento_dir=False, solar=False, estab=False,
-           sigma_hora=False, nivel_entrada=False, nivel_kmax=2.5, niveles_pred=[0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
+           sigma_hora=False, nivel_entrada=False, nivel_kmax=2.5, niveles_pred=[0.5, 0.75, 1.0, 1.25, 1.5, 2.0], gfs_fis=False, rec_tau=0.0,
+           temporal_cg=False, rho_t=0.5, bandas_cg="", horas_train=None)
+# horas_train (29 nov, noche): especialista por franja horaria; cada corte entrena solo con las filas de esas horas UTC
+#   (p. ej. noche 2–13, día 14–22) y predice todas las filas (al armar la pieza se usan solo sus horas)
+# rec_tau (28 nov): peso por antigüedad en la pérdida, w = exp(−edad/τ) con la edad en días respecto de la última fila de
+#   entrenamiento (0 = sin peso; scripts/diag_reciente.py)
+# temporal_cg (28 nov, ronda 5; Fable, Terra, Hydrogen): la red ve además la gran escala en t−3 y t+3 (8 canales).
+#   En train, verdad gruesa + ruido correlacionado con el de t (ρ = rho_t); al predecir, la etapa 1 en las horas vecinas
+# bandas_cg (28 nov, ronda 5, Fable B.1 paso 4): nombre de la etapa 1 con bandas (p. ej. "fisbm"). La red ve además un campo
+#   a 3 km en el que cada píxel toma el valor de su banda de altura (sobre / bajo la mediana del DEM de su bloque de 15 km)
+#   (4 canales). En train, bandas verdaderas + ruido k·σ (σ = desvío del error OOF de esas bandas); al predecir, las predichas
+# gfs_fis (28 nov): con gfs, además 14 canales físicos del GFS (gradientes de T y RH, divergencia, vorticidad, deformación,
+#   rapidez, advección de T y de humedad, déficit de presión de vapor, presión de vapor, laplaciano de T), calculados en la
+#   grilla del GFS e interpolados a 3 km, en las mismas horas gfs_lags (scripts/etapa1_fisica.py: canales_gfs)
 # Corrección de B1 propuesta por los expertos (error de medición):
 # sigma_hora: el ruido usa el desvío del error de la etapa 1 de CADA hora (casi 0 a las 00 UTC, máximo a las 21),
 #   interpolado para las horas intermedias (22–23 copian las 21)
@@ -66,6 +80,9 @@ CFG = dict(width=32, dropout=0.1, lr=2e-3, wd=1e-4, batch=32, epochs=30, ema=0.9
 def gruesa(A: np.ndarray, br: int = 5) -> np.ndarray:
     """(n, 70, 35, 4) o (n, P, 4) → (n, 70/br, 35/br, 4)"""
     return A.reshape(len(A), NR // br, br, NC // br, br, 4).mean((2, 4))
+
+
+_a_3km = gfs_3km   # cualquier campo (n, 17, 13, c) en la grilla del GFS → bilineal a 3 km (n, 70, 35, c)
 
 
 def _sx(dem, ndir=16, dists=(2, 5, 10), dx=3000.0):
@@ -187,7 +204,22 @@ class Datos:
             self.mu_dyn = dm.mean((0, 2, 3), keepdim=True); self.sd_dyn = dm.std((0, 2, 3), keepdim=True) + 1e-6
         self.cin = 4 + S.shape[0] + (self._n_dyn() if (self.viento_dir or self.estab) else 0)
         self.hora = torch.as_tensor(d.times.hour.values, device=dev).long()
+        self.t_h = torch.as_tensor(((d.times - d.times[0]) / np.timedelta64(1, "h")).values.astype(np.float64), device=dev)
         self.nivel = cfg["nivel_entrada"]
+        self.temporal = bool(cfg.get("temporal_cg"))
+        self.bandas = bool(cfg.get("bandas_cg"))
+        if self.bandas:
+            from etapa1_fisica import matriz_banda
+            Pa_, Pb_ = matriz_banda(d.dem.astype(np.float64), 5, True), matriz_banda(d.dem.astype(np.float64), 5, False)
+            Yr = d.Y.astype(np.float64).reshape(d.n_tr, -1, 4)
+            ca_, cb_ = (np.einsum("cp,npv->ncv", P_, Yr).reshape(d.n_tr, 14, 7, 4) for P_ in (Pa_, Pb_))
+            T4 = lambda a_: torch.tensor(a_.transpose(0, 3, 1, 2), dtype=torch.float32, device=dev)
+            self.Ca, self.Cb = T4(ca_), T4(cb_)
+            self.alta = torch.tensor((Pa_ > 0).any(0).reshape(NR, NC), device=dev)
+            self.cin += 4
+        if self.temporal:
+            self.cin += 8
+            self.lag3 = {h: torch.as_tensor(shift_idx(d.times, h, d.n_tr), device=dev) for h in (-3, 3)}
         if self.nivel:
             self.cin += 4
         if self.gfs:   # GFS → estandarizado con train, en las horas gfs_lags
@@ -196,6 +228,16 @@ class Datos:
             self.Xi = torch.tensor(((Xi - m_) / s_).astype(np.float32), device=dev).permute(0, 3, 1, 2).contiguous()
             self.lag = torch.tensor(np.stack([shift_idx(d.times, h, d.n_tr) for h in cfg["gfs_lags"]], 1), device=dev)
             self.cin += 4 * self.lag.shape[1]
+            self.fis3 = None
+            if cfg.get("gfs_fis"):
+                from etapa1_fisica import canales_gfs
+                Fg = canales_gfs(d.X.astype(np.float64), st["glat"].astype(np.float64), st["glon"].astype(np.float64), ext=True)
+                F3 = _a_3km(Fg.transpose(0, 2, 3, 1), st)                               # (n, 70, 35, 14)
+                fm, fs = F3[: d.n_tr].mean((0, 1, 2)), F3[: d.n_tr].std((0, 1, 2)) + 1e-6
+                self.fis_mu, self.fis_sd = fm.astype(np.float32), fs.astype(np.float32)
+                self.fis3 = torch.tensor(((F3 - fm) / fs).astype(np.float32), device=dev).permute(0, 3, 1, 2).contiguous()
+                del F3
+                self.cin += self.fis3.shape[1] * self.lag.shape[1]
 
     def _n_dyn(self):
         return (12 if self.viento_dir else 0) + (1 if self.estab else 0)
@@ -221,7 +263,12 @@ class Datos:
         out = torch.stack(partes, 1)
         return (out - self.mu_dyn) / self.sd_dyn if normalizar else out
 
-    def entrada(self, cg, ii, nivel=None):
+    def campo_bandas(self, ca, cb):
+        """(B, 4, 14, 7) alta y baja → (B, 4, 70, 35) estandarizado: cada píxel toma el valor de su banda."""
+        up = lambda a_: a_.repeat_interleave(5, 2).repeat_interleave(5, 3)
+        return (torch.where(self.alta[None, None], up(ca), up(cb)) - self.mu) / self.sd
+
+    def entrada(self, cg, ii, nivel=None, vec=None, bnd=None):
         """cg: (B, 4, gr, gc) gran escala física, o (B, 4, 70, 35) campo completo (refinador); ii: filas globales
         → (x (B, cin, 70, 35), base física (B, 4, 70, 35))."""
         if cg.shape[-2:] == (NR, NC):
@@ -230,8 +277,14 @@ class Datos:
             base = F.interpolate(cg, size=(NR, NC), mode="bilinear", align_corners=False)
             z = F.interpolate((cg - self.mu) / self.sd, size=(NR, NC), mode="bilinear", align_corners=False)
         partes = [z, self.S.expand(len(cg), -1, -1, -1)]
+        if self.bandas:
+            partes.append(self.campo_bandas(*bnd))
+        if self.temporal:   # gran escala en t−3 y t+3, estandarizada e interpolada como la de t
+            partes += [F.interpolate((v_ - self.mu) / self.sd, size=(NR, NC), mode="bilinear", align_corners=False) for v_ in vec]
         if self.gfs:
             partes += [self.Xi[self.lag[ii, j]] for j in range(self.lag.shape[1])]
+            if self.fis3 is not None:
+                partes += [self.fis3[self.lag[ii, j]] for j in range(self.lag.shape[1])]
         if self.viento_dir or self.estab:
             partes.append(self._dinamicas(ii))
         if self.nivel:
@@ -293,6 +346,17 @@ def degradar(D: Datos, cfg, c, ii, R, k=None):
     return x, (s_ef / torch.sqrt(R["varc"]) if cfg["nivel_entrada"] else None)
 
 
+def degradar_temporal(D: Datos, cfg, ii, R):
+    """Gran escala verdadera en t, t−3 y t+3 con ruido gaussiano k·σ(hora); el de las vecinas correlacionado con el de t."""
+    rho = float(cfg.get("rho_t", 0.5)); k = cfg["ruido"]
+    z0 = torch.randn_like(D.Cg[ii]); x = D.Cg[ii] + k * R["sd_tab"][D.hora[ii]] * z0; vec = []
+    for h in (-3, 3):
+        jj = D.lag3[h][ii]
+        z = math.sqrt(rho) * z0 + math.sqrt(1 - rho) * torch.randn_like(z0)
+        vec.append(D.Cg[jj] + k * R["sd_tab"][D.hora[jj]] * z)
+    return x, None, vec
+
+
 def entrenar(D: Datos, cfg, filas, R, seed, verbose):
     torch.manual_seed(seed); np.random.seed(seed)
     model = B1Net(cfg["width"], cfg["dropout"], cin=D.cin, gdim=D.G.shape[1]).to(D.dev)
@@ -303,16 +367,28 @@ def entrenar(D: Datos, cfg, filas, R, seed, verbose):
     bs = cfg["batch"]; steps = cfg["epochs"] * math.ceil(len(filas) / bs)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=cfg["lr"], total_steps=steps, pct_start=0.15)
     rng = np.random.default_rng(seed); step = 0
+    wfila = None
+    if cfg["rec_tau"]:
+        ff = torch.as_tensor(filas, device=D.dev); edad = (D.t_h[ff].max() - D.t_h[ff]) / 24.0
+        w = torch.exp(-edad / float(cfg["rec_tau"])); w = w / w.mean()
+        wfila = torch.zeros(len(D.t_h), device=D.dev, dtype=torch.float32); wfila[ff] = w.float()
     for ep in range(cfg["epochs"]):
         model.train(); t0 = time.time(); tot = 0.0
         perm = rng.permutation(filas)
         for s in range(0, len(perm), bs):
             ii = torch.as_tensor(perm[s:s + bs], device=D.dev)
-            cg, nivel = degradar(D, cfg, D.Y[ii] if cfg["refinador"] else D.Cg[ii], ii, R)
-            x, base = D.entrada(cg, ii, nivel)
+            if D.temporal:
+                cg, nivel, vec = degradar_temporal(D, cfg, ii, R)
+            else:
+                cg, nivel = degradar(D, cfg, D.Y[ii] if cfg["refinador"] else D.Cg[ii], ii, R); vec = None
+            bnd = None
+            if D.bandas:
+                k_ = cfg["ruido"]
+                bnd = (D.Ca[ii] + k_ * R["sd_ba"] * torch.randn_like(D.Ca[ii]), D.Cb[ii] + k_ * R["sd_bb"] * torch.randn_like(D.Cb[ii]))
+            x, base = D.entrada(cg, ii, nivel, vec, bnd)
             pred = D.fisico(model(x, D.G[ii]), base)
             if cfg["pesos_var"] is None:
-                loss = metric_loss(pred, D.Y[ii], D.C)
+                loss = metric_loss(pred, D.Y[ii], D.C, None if wfila is None else wfila[ii])
             else:
                 pv = torch.tensor(cfg["pesos_var"], dtype=torch.float32, device=D.dev)
                 terms = torch.sqrt(((pred - D.Y[ii]) ** 2).mean(dim=(0, 2, 3)) + 1e-8) / D.C.view(-1)
@@ -331,7 +407,7 @@ def entrenar(D: Datos, cfg, filas, R, seed, verbose):
 
 
 @torch.no_grad()
-def predecir(D: Datos, model, cg_np, filas_g, bs=64, R=None, k=None, cfg=None):
+def predecir(D: Datos, model, cg_np, filas_g, bs=64, R=None, k=None, cfg=None, vec_np=None, bnd_np=None):
     out = []
     for s in range(0, len(cg_np), bs):
         cg = torch.tensor(cg_np[s:s + bs], dtype=torch.float32, device=D.dev).permute(0, 3, 1, 2)
@@ -342,7 +418,13 @@ def predecir(D: Datos, model, cg_np, filas_g, bs=64, R=None, k=None, cfg=None):
             if cfg["ruido_tipo"].startswith("berkson"):
                 sv = torch.sqrt(torch.minimum(sv * sv, 0.95 * R["varc"]))
             nivel = sv / torch.sqrt(R["varc"])
-        x, base = D.entrada(cg, ii, nivel)
+        vec = None
+        if vec_np is not None:
+            vec = [torch.tensor(v_[s:s + bs], dtype=torch.float32, device=D.dev).permute(0, 3, 1, 2) for v_ in vec_np]
+        bnd = None
+        if bnd_np is not None:
+            bnd = tuple(torch.tensor(b_[s:s + bs], dtype=torch.float32, device=D.dev).permute(0, 3, 1, 2) for b_ in bnd_np)
+        x, base = D.entrada(cg, ii, nivel, vec, bnd)
         pred = D.fisico(model(x, D.G[ii]), base)
         pred[:, 0] = pred[:, 0].clamp(0, 100)
         out.append(pred.permute(0, 2, 3, 1).reshape(len(pred), P, 4).cpu().numpy())
@@ -359,6 +441,8 @@ def main():
     ap.add_argument("--save-weights", action="store_true")
     a = ap.parse_args()
     cfg = dict(CFG, **json.loads(a.cfg)); dev = get_device()
+    if os.environ.get("SCITEX_EPOCAS"):
+        cfg["epochs"] = int(os.environ["SCITEX_EPOCAS"])   # solo la prueba rápida del notebook; sin la variable no cambia nada
     print(f"[{a.name}] dispositivo={dev} cfg={cfg}", flush=True)
     t0 = time.time()
     d = load(); OOF, TEST = oof_rows(d), test_rows(d)
@@ -378,14 +462,34 @@ def main():
     horas_oof = d.times[OOF].hour.values
     KS = cfg["niveles_pred"] if cfg["nivel_entrada"] else [None]
     oofk = {(b, kk): np.full((len(OOF), P, 4), np.nan, np.float32) for b in E1 for kk in KS}; testk = {}
+    def vecinas(times):   # índice de t−3 y t+3 dentro del mismo arreglo (si falta, la propia fila)
+        s_ = pd.Series(np.arange(len(times)), index=times); o_ = {}
+        for h in (-3, 3):
+            v_ = s_.reindex(times + pd.Timedelta(hours=h)).values
+            o_[h] = np.where(np.isnan(v_), np.arange(len(times)), v_).astype(int)
+        return o_
+    VO, VT = vecinas(d.times[OOF]), vecinas(d.times[TEST])
+    if D.bandas:
+        zb = np.load(os.path.join(ARTIFACTS, "models", "_e1fis_final", f"etapa1_{cfg['bandas_cg']}_bandas.npz"))
+        BO = (zb["oof_a5"].astype(np.float32), zb["oof_b5"].astype(np.float32)); BT = (zb["test_a5"].astype(np.float32), zb["test_b5"].astype(np.float32))
+        ver_a = D.Ca[torch.as_tensor(OOF, device=dev)].permute(0, 2, 3, 1).cpu().numpy(); ver_b = D.Cb[torch.as_tensor(OOF, device=dev)].permute(0, 2, 3, 1).cpu().numpy()
+        err_ba, err_bb = BO[0] - ver_a, BO[1] - ver_b
+    bo_ = lambda m: (BO[0][m], BO[1][m]) if D.bandas else None
+    vo = lambda eb, m: [eb["oof"][VO[h][m]] for h in (-3, 3)] if D.temporal else None
+    vt = lambda eb: [eb["test"][VT[h]] for h in (-3, 3)] if D.temporal else None
     for k in a.folds:
         tr, va = fold_masks(d, k); filas = np.where(tr[: d.n_tr])[0]
+        if cfg.get("horas_train"):
+            filas = filas[np.isin(d.times[filas].hour, cfg["horas_train"])]
         if k >= 0:
             mva = np.isin(OOF, np.where(va)[0]); otras = ~mva
         else:
             mva = None; otras = np.ones(len(OOF), bool)
         # escala del error de la etapa 1 (solo con filas OOF fuera de este corte) → ruido de entrenamiento
         R = contexto_ruido(D, cfg, errores, horas_oof, otras, filas)
+        if D.bandas:   # desvío del error de las bandas predichas, solo con filas OOF fuera de este corte
+            R["sd_ba"] = torch.tensor(err_ba[otras].std(0).transpose(2, 0, 1)[None], dtype=torch.float32, device=dev)
+            R["sd_bb"] = torch.tensor(err_bb[otras].std(0).transpose(2, 0, 1)[None], dtype=torch.float32, device=dev)
         preds = {(b, kk): [] for b in E1 for kk in KS}
         for s in a.seeds:
             t1 = time.time()
@@ -394,11 +498,11 @@ def main():
             for b, eb in E1.items():
                 for kk in KS:
                     if k >= 0:
-                        preds[b, kk].append(predecir(D, model, eb["oof"][mva], OOF[mva], R=R, k=kk, cfg=cfg))
+                        preds[b, kk].append(predecir(D, model, eb["oof"][mva], OOF[mva], R=R, k=kk, cfg=cfg, vec_np=vo(eb, mva), bnd_np=bo_(mva)))
                         if kk in (None, 1.0):
                             msg += f" · {b} {score(preds[b, kk][-1], Yo[mva])[0]:.4f}"
                     else:
-                        preds[b, kk].append(predecir(D, model, eb["test"], TEST, R=R, k=kk, cfg=cfg))
+                        preds[b, kk].append(predecir(D, model, eb["test"], TEST, R=R, k=kk, cfg=cfg, vec_np=vt(eb), bnd_np=(BT if D.bandas else None)))
             if k < 0 and a.save_weights:
                 torch.save({"state_dict": {n_: v.cpu() for n_, v in model.state_dict().items()}, "cfg": cfg, "seed": s,
                             "mu": D.mu.cpu(), "sd": D.sd.cpu(), "cin": D.cin, "gdim": int(D.G.shape[1]),
@@ -417,9 +521,13 @@ def main():
     oof = {b: oofk[b, kdef] for b in E1}; test = {b: testk[b, kdef] for b in E1 if (b, kdef) in testk}
     if KS != [None]:   # salidas con cada nivel k (para elegir k por hora sin reentrenar)
         for (b, kk), arr in oofk.items():
-            if not np.isnan(arr).any() and (b, kk) in testk:
-                dd_ = registry.model_dir(f"{a.name}_{b}")
-                np.save(os.path.join(dd_, f"oof_k{kk}.npy"), arr); np.save(os.path.join(dd_, f"test_k{kk}.npy"), testk[b, kk].astype(np.float32))
+            if (b, kk) not in testk:
+                continue
+            dd_ = registry.model_dir(f"{a.name}_{b}")
+            if not np.isnan(arr).any():
+                np.save(os.path.join(dd_, f"oof_k{kk}.npy"), arr)
+            if not np.isnan(arr).any() or a.folds == [-1]:     # en el reentreno final, solo el test de cada nivel
+                np.save(os.path.join(dd_, f"test_k{kk}.npy"), testk[b, kk].astype(np.float32))
     if a.folds == [-1]:   # reentreno final: guarda la predicción del test hecha con estos pesos
         for b in E1:
             np.save(os.path.join(registry.model_dir(f"{a.name}_{b}"), "test_final.npy"), test[b].astype(np.float32))

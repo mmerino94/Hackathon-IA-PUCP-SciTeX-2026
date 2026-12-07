@@ -1,7 +1,8 @@
 """Qasa · de los mapas de 3 km a la probabilidad de helada, el nivel de aviso y el mensaje.
 
-La probabilidad usa la calibración de scripts/calibrar_heladas.py (motor/calibracion_tmin.json): una logística
-por banda de altura sobre la mínima nocturna predicha (03, 06, 09 y 12 UTC), validada fuera de muestra.
+La probabilidad usa la calibración de scripts/calibrar_heladas.py: una logística por banda de altura sobre la mínima
+nocturna predicha (03, 06, 09 y 12 UTC), validada fuera de muestra. Con el modelo de la final se usa la suya
+(artifacts/producto_w70t/modelo_w70t/calibracion_tmin_w70t.json); sin sus pesos, la del motor anterior.
 """
 from __future__ import annotations
 
@@ -32,7 +33,8 @@ ZONAS = {
 
 
 def cargar_calibracion() -> dict:
-    return json.load(open(RAIZ / "motor" / "calibracion_tmin.json"))
+    w70t = RAIZ / "artifacts" / "producto_w70t" / "modelo_w70t" / "calibracion_tmin_w70t.json"
+    return json.load(open(w70t if w70t.exists() else RAIZ / "motor" / "calibracion_tmin.json"))
 
 
 def pixel(static: dict, lat: float, lon: float) -> int:
@@ -65,6 +67,7 @@ class Noche:
     p0: np.ndarray           # (P,) P(T < 0 °C)
     p3: np.ndarray           # (P,) P(T < −3 °C)
     hora_min: np.ndarray     # (P,) hora local de la mínima (0–23)
+    dia_utc: pd.Timestamp    # día UTC que identifica el perfil nocturno
 
 
 def _fecha(ts: pd.Timestamp) -> str:
@@ -86,18 +89,132 @@ def noches(Y: np.ndarray, times: pd.DatetimeIndex, static: dict, cal: dict, ahor
         hora_min = ((times[allr][T[allr].argmin(0)].hour - 5) % 24).astype(int)
         ayer = D - pd.Timedelta(days=1)
         etiqueta = f"noche del {_fecha(ayer)} al {_fecha(D)} {MESES[D.month - 1]}"
-        out.append(Noche(etiqueta, tmin, probabilidad(cal, tmin, z, 0.0), probabilidad(cal, tmin, z, -3.0), hora_min))
+        out.append(Noche(etiqueta, tmin, probabilidad(cal, tmin, z, 0.0), probabilidad(cal, tmin, z, -3.0),
+                         hora_min, D))
     return out
+
+
+def punto_rocio(temperatura_c: np.ndarray, humedad_pct: np.ndarray) -> np.ndarray:
+    """Punto de rocío en °C con la aproximación de Magnus."""
+    t = np.asarray(temperatura_c, dtype=np.float64)
+    rh = np.clip(np.asarray(humedad_pct, dtype=np.float64), 0.1, 100.0)
+    gamma = np.log(rh / 100.0) + 17.625 * t / (243.04 + t)
+    return 243.04 * gamma / (17.625 - gamma)
+
+
+def sensacion_viento(temperatura_c: np.ndarray, viento_ms: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Sensación térmica Wind Chill; devuelve valores y una máscara de validez del índice."""
+    t = np.asarray(temperatura_c, dtype=np.float64)
+    viento_kmh = np.maximum(np.asarray(viento_ms, dtype=np.float64), 0) * 3.6
+    valida = (t <= 10) & (viento_kmh >= 4.8)
+    exponente = np.power(np.maximum(viento_kmh, 0), 0.16)
+    wc = 13.12 + 0.6215 * t - 11.37 * exponente + 0.3965 * t * exponente
+    return np.where(valida, wc, t), valida
+
+
+def perfil_nocturno(Y: np.ndarray, times: pd.DatetimeIndex, p: int, dia_utc: pd.Timestamp) -> pd.DataFrame:
+    """Variables horarias del píxel para una noche, con timestamps convertidos de UTC a hora de Lima."""
+    if Y.ndim not in (3, 4) or Y.shape[-1] != 4:
+        raise ValueError("Y debe tener forma (horas, píxeles, 4) o (horas, filas, columnas, 4).")
+    utc = pd.DatetimeIndex(pd.to_datetime(times))
+    if len(utc) != len(Y):
+        raise ValueError("times y Y deben contener el mismo número de horas.")
+    utc = utc.tz_localize("UTC") if utc.tz is None else utc.tz_convert("UTC")
+    utc_naive = utc.tz_localize(None)
+    dia = pd.Timestamp(dia_utc)
+    dia = dia.tz_convert("UTC").tz_localize(None) if dia.tzinfo else dia
+    dia = dia.normalize()
+    indices = np.flatnonzero((utc_naive >= dia) & (utc_naive <= dia + pd.Timedelta(hours=13)))
+    plano = Y.reshape(len(Y), -1, 4)
+    if not 0 <= p < plano.shape[1]:
+        raise IndexError(f"El píxel {p} está fuera de la grilla de pronóstico.")
+    if not len(indices):
+        return pd.DataFrame()
+
+    datos = plano[indices, p].astype(np.float64)
+    humedad = np.clip(datos[:, 0], 0, 100)
+    temperatura = datos[:, 1] - 273.15
+    viento = np.hypot(datos[:, 2], datos[:, 3])
+    sensacion, wc_valida = sensacion_viento(temperatura, viento)
+    local = utc[indices].tz_convert("America/Lima").tz_localize(None)
+    return pd.DataFrame({
+        "Temperatura (°C)": temperatura,
+        "Humedad relativa (%)": humedad,
+        "Viento (m/s)": viento,
+        "Viento (km/h)": viento * 3.6,
+        "Punto de rocío (°C)": punto_rocio(temperatura, humedad),
+        "Sensación térmica ref. (°C)": sensacion,
+        "Wind Chill aplicable": wc_valida,
+    }, index=local)
+
+
+def tipo_helada(temperatura_c: np.ndarray, humedad_pct: np.ndarray) -> tuple[str, str]:
+    """Clasificación orientativa por HR durante horas bajo cero; no es una probabilidad calibrada."""
+    t = np.asarray(temperatura_c, dtype=np.float64)
+    rh = np.asarray(humedad_pct, dtype=np.float64)
+    bajo_cero = np.isfinite(t) & np.isfinite(rh) & (t < 0)
+    if not bajo_cero.any():
+        return "Sin helada bajo 0 °C", "El perfil horario no baja de 0 °C."
+    hr_media = float(np.mean(rh[bajo_cero]))
+    if hr_media >= 80:
+        return "Compatible con helada blanca", f"Humedad relativa media de {hr_media:.0f}% durante las horas bajo cero."
+    if hr_media <= 60:
+        return "Compatible con helada negra", f"Aire seco: humedad relativa media de {hr_media:.0f}% durante las horas bajo cero."
+    return "Tipo de helada incierto", f"Humedad relativa media de {hr_media:.0f}%; no permite distinguir con confianza."
+
+
+def ventanas_accion(perfil: pd.DataFrame, umbral_c: float) -> dict:
+    """Tramos horarios bajo el umbral y salida sugerida tras dos horas consecutivas por encima."""
+    columna = "Temperatura (°C)"
+    if perfil.empty or columna not in perfil:
+        return {"intervalos": [], "preparacion": None, "salida_sugerida": None}
+
+    temperaturas = perfil[columna].to_numpy(dtype=float)
+    horas = pd.DatetimeIndex(perfil.index)
+    bajo = np.isfinite(temperaturas) & (temperaturas < umbral_c)
+    intervalos = []
+    inicio = None
+    anterior = None
+    for i, en_riesgo in enumerate(bajo):
+        consecutiva = anterior is not None and horas[i] - horas[anterior] == pd.Timedelta(hours=1)
+        if en_riesgo and (inicio is None or not consecutiva):
+            if inicio is not None:
+                intervalos.append((inicio, anterior))
+            inicio = i
+        elif not en_riesgo and inicio is not None:
+            intervalos.append((inicio, anterior))
+            inicio = None
+        anterior = i
+    if inicio is not None:
+        intervalos.append((inicio, anterior))
+
+    tramos = [{
+        "inicio": horas[primero],
+        "fin": horas[ultimo] + pd.Timedelta(hours=1),
+        "duracion_horas": ultimo - primero + 1,
+    } for primero, ultimo in intervalos]
+    if not tramos:
+        return {"intervalos": [], "preparacion": None, "salida_sugerida": None}
+
+    preparacion = tramos[0]["inicio"] - pd.Timedelta(hours=1)
+    salida = None
+    ultimo_riesgo = intervalos[-1][1]
+    for i in range(ultimo_riesgo + 1, len(horas) - 1):
+        if (temperaturas[i] >= umbral_c and temperaturas[i + 1] >= umbral_c
+                and horas[i + 1] - horas[i] == pd.Timedelta(hours=1)):
+            salida = horas[i]
+            break
+    return {"intervalos": tramos, "preparacion": preparacion, "salida_sugerida": salida}
 
 
 def nivel(p0: float, p3: float) -> tuple[str, str]:
     """(nivel, acción) según las reglas del spec (umbrales a validar con usuarios)."""
     if p3 > 0.5:
-        return "Helada fuerte", "Resguarda a todo el rebaño joven en el cobertizo y refuerza la alimentación."
+        return "Helada fuerte", "Resguarde a todo el rebaño joven en el cobertizo y refuerce la alimentación."
     if p0 > 0.6:
-        return "Helada", "Resguarda crías y hembras gestantes en el cobertizo."
+        return "Helada", "Resguarde a las crías y a las hembras preñadas en el cobertizo."
     if p0 >= 0.3:
-        return "Atención", "Ten listo el cobertizo y el heno por si baja más la temperatura."
+        return "Atención", "Tenga listo el cobertizo y el heno por si baja más la temperatura."
     return "Sin aviso", "No se espera helada."
 
 

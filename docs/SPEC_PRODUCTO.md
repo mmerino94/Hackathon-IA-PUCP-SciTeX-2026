@@ -86,23 +86,21 @@ El repositorio base trae `app/ejemplo_producto.py`, una "alerta de heladas" que 
 
 ## 6. Qué ve el usuario
 
-**Pantalla principal (Streamlit)**
+**Interfaz web (HTML/CSS/JavaScript)**
+
+El portal muestra la portada original de Glaciar sin editar su HTML. Sus botones de sección se añaden al encabezado solo al mostrarla; Ventana horaria y Estrés térmico son páginas separadas con controles para volver a la portada o cambiar de sección. Ejecutar `python app/qasa_web.py`; los datos vienen de `/api/forecast`.
+
 ```
-┌───────────────────────────────────────────────────────────────┐
-│ Qasa · Heladas en la puna de Áncash   Actualizado: 25/11 13:00 │
-├───────────────────────────────┬───────────────────────────────┤
-│  [Mapa 3 km]                   │  Zona: Puna de Cátac (4,200 m) │
-│  Probabilidad de helada        │  Esta noche:  80 %  ❄️❄️      │
-│  esta noche (0 °C)             │  Mínima: −4 °C a las 5 a. m.  │
-│  ░░▒▒▓▓██ sobre el relieve     │  Empieza:  ~1 a. m.           │
-│                                │  Mañana: 45 % · Pasado: 20 %  │
-│  ( ) noche 1 ( ) 2 ( ) 3       │  Qué hacer: resguardar crías  │
-│  ( ) 0 °C   ( ) −3 °C          │  y gestantes en el cobertizo  │
-│                                │  [Copiar aviso] [WhatsApp]    │
-├───────────────────────────────┴───────────────────────────────┤
-│ ¿Qué tan confiable es?  Cuando decimos 70 %, heló 68 % de las  │
-│ veces (validación) · Aciertos vs SENAMHI: …                    │
-└───────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│ Portada Glaciar intacta, con sus secciones originales       │
+│             [Ventana horaria] [Estrés térmico]              │
+├─────────────────────────────────────────────────────────────┤
+│ Ventana horaria: curva, umbral, horas críticas y plan       │
+│                    [Pronóstico] [Estrés térmico]             │
+├─────────────────────────────────────────────────────────────┤
+│ Estrés térmico: viento U/V, punto de rocío y helada         │
+│                    [Pronóstico] [Ventana horaria]            │
+└─────────────────────────────────────────────────────────────┘
 ```
 
 **Aviso de texto**
@@ -138,7 +136,11 @@ app/qasa/probabilidad.py   T mínima nocturna → P(T < 0 °C) y P(T < −3 °C)
 app/qasa/senamhi.py        corrección por sesgo de estación (solo sesgos guardados en el repo)
 app/qasa/avisos.py         zonas, niveles, hora más fría y texto del aviso
         ▼
-app/qasa_app.py (Streamlit)   mapa + zona + aviso + confiabilidad
+Qasa_Alertas_de_heladas_para_el_ganado_Glaciar_v2_12.html (portada original, sin cambios)
+app/qasa_portal.html             contenedor con navegación entre páginas
+app/qasa_ventana_horaria.html    ventana de acción horaria
+app/qasa_estres_termico.html     indicadores térmicos y tipo de helada
+app/qasa_web.py                 servidor HTML y API local del modelo
 ```
 
 **Contratos de datos**
