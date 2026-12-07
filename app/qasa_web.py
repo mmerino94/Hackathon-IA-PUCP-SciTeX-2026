@@ -58,6 +58,7 @@ IMAGE_ASSETS = {
     # equipo SciTeX (Cómo funciona y pie de página): imagotipo y retratos (los de Jorge, Alondra y Jamir, generados con IA, Codex, a partir de sus fotos)
     "scitex_blanco.png": ROOT / "app" / "assets" / "scitex_blanco.png",
     "scitex_color.png": ROOT / "app" / "assets" / "scitex_color.png",
+    "scitex_isotipo.png": ROOT / "app" / "assets" / "scitex_isotipo.png",   # firma «por SciTeX» en la cabecera
     "equipo_manuel.webp": ROOT / "app" / "assets" / "equipo_manuel.webp",
     "equipo_jorge.webp": ROOT / "app" / "assets" / "equipo_jorge.webp",
     "equipo_alondra.webp": ROOT / "app" / "assets" / "equipo_alondra.webp",
