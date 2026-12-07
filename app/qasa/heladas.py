@@ -1,7 +1,8 @@
 """Qasa · de los mapas de 3 km a la probabilidad de helada, el nivel de aviso y el mensaje.
 
-La probabilidad usa la calibración de scripts/calibrar_heladas.py (motor/calibracion_tmin.json): una logística
-por banda de altura sobre la mínima nocturna predicha (03, 06, 09 y 12 UTC), validada fuera de muestra.
+La probabilidad usa la calibración de scripts/calibrar_heladas.py: una logística por banda de altura sobre la mínima
+nocturna predicha (03, 06, 09 y 12 UTC), validada fuera de muestra. Con el modelo de la final se usa la suya
+(artifacts/producto_w70t/modelo_w70t/calibracion_tmin_w70t.json); sin sus pesos, la del motor anterior.
 """
 from __future__ import annotations
 
@@ -32,7 +33,8 @@ ZONAS = {
 
 
 def cargar_calibracion() -> dict:
-    return json.load(open(RAIZ / "motor" / "calibracion_tmin.json"))
+    w70t = RAIZ / "artifacts" / "producto_w70t" / "modelo_w70t" / "calibracion_tmin_w70t.json"
+    return json.load(open(w70t if w70t.exists() else RAIZ / "motor" / "calibracion_tmin.json"))
 
 
 def pixel(static: dict, lat: float, lon: float) -> int:
@@ -208,11 +210,11 @@ def ventanas_accion(perfil: pd.DataFrame, umbral_c: float) -> dict:
 def nivel(p0: float, p3: float) -> tuple[str, str]:
     """(nivel, acción) según las reglas del spec (umbrales a validar con usuarios)."""
     if p3 > 0.5:
-        return "Helada fuerte", "Resguarda a todo el rebaño joven en el cobertizo y refuerza la alimentación."
+        return "Helada fuerte", "Resguarde a todo el rebaño joven en el cobertizo y refuerce la alimentación."
     if p0 > 0.6:
-        return "Helada", "Resguarda crías y hembras gestantes en el cobertizo."
+        return "Helada", "Resguarde a las crías y a las hembras preñadas en el cobertizo."
     if p0 >= 0.3:
-        return "Atención", "Ten listo el cobertizo y el heno por si baja más la temperatura."
+        return "Atención", "Tenga listo el cobertizo y el heno por si baja más la temperatura."
     return "Sin aviso", "No se espera helada."
 
 

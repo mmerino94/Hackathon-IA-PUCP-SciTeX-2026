@@ -1,7 +1,7 @@
 # Reporte del producto · SciTeX
 
 **Integrantes:** [Nombre completo], [Nombre completo], [Nombre completo], [Nombre completo]
-**Producto:** Qasa, alerta de heladas para la puna de Áncash. Se ejecuta en local (ver README): `streamlit run app/qasa_app.py`
+**Producto:** Qasa, alerta de heladas para la puna de Áncash. Se ejecuta en local (ver README): `python app/qasa_web.py` y abrir http://127.0.0.1:8765
 **Video pitch:** [enlace]
 
 ---
@@ -32,18 +32,18 @@ Es un modelo en dos escalas.
 ## 2. ¿Para quién es y qué problema le resuelve?
 
 **Usuarios:**
-- Los criadores de alpacas y ovinos de la puna (Cátac, Conococha, Recuay, Chiquián, Pastoruri).
+- Los criadores de la puna de Áncash (Cátac, Conococha, Recuay, Chiquián, Pastoruri). En Áncash se crían sobre todo ovinos (680,686 cabezas, el 5.º rebaño del país) y vacunos (275,292); las alpacas son pocas (5,066) (INEI, IV CENAGRO 2012).
 - Los técnicos de agencias agrarias y municipalidades que les reenvían avisos.
 
-**El problema:** las heladas multiplican hasta por 4 la mortalidad de crías de alpaca. Los cobertizos existen (el Midagri invirtió más de S/ 326 millones), pero hoy el criador decide cuándo encerrar a las crías con el aviso del SENAMHI por región, o sin información.
+**El problema:** las heladas golpean sobre todo a las crías y a las madres preñadas. El Estado entrega cobertizos en Áncash para protegerlas (Agro Rural) y el SENAMHI incluye a Áncash en sus alertas de heladas, pero esas alertas son por región: el criador decide cuándo encerrar a su rebaño sin saber si en su pampa helará esa noche.
 
-**Qué cambia con Qasa:** antes de las 5 p. m. sabe si esa noche helará en su zona, a qué hora y con qué seguridad. Con eso decide encerrar crías y gestantes, repartir heno o no hacer nada.
+**Qué cambia con Qasa:** antes de las 5 p. m. sabe si esa noche helará en su zona, a qué hora y con qué seguridad. Con eso decide encerrar a las crías y a las madres preñadas, dejar heno y agua o no hacer nada.
 
 En el WRF, las madrugadas bajo 0 °C son el 13–45 % sobre los 4,500 m y casi nunca en el valle. El riesgo está en la puna y cambia de noche a noche.
 
 ## 3. ¿Cuál es la propuesta de valor del producto?
 
-Un aviso de helada **para tu zona y para esta noche**, con la probabilidad, la hora más fría y qué hacer, a 3 km en vez de por región. Llega con horas de anticipación y en un mensaje listo para WhatsApp.
+Un aviso de helada **para tu zona y para esta noche**, con la probabilidad, la hora más fría y qué hacer, a 3 km en vez de por región. Llega con horas de anticipación, en lenguaje sencillo, con audio y frases en quechua; el envío por Telegram cada tarde a las 5 p. m. está en construcción.
 
 Sobre los 4,500 m, la probabilidad calibrada de helada mejora la puntuación de Brier en 54 % frente a la climatología de esa altura, y en 57 % a −3 °C (validación fuera de muestra).
 
@@ -51,18 +51,18 @@ Sobre los 4,500 m, la probabilidad calibrada de helada mejora la puntuación de 
 
 - **Modelo propio:** usa el modelo con el que compite en Kaggle. No es un mapa de pronóstico global interpolado.
 - **Probabilidades calibradas por altura:** cuando dice 70 %, heló cerca del 70 % de las veces.
-- **Corrección con estaciones reales:** en el fondo de los valles el aire frío se junta y el WRF no lo ve. Qasa corrige la mínima con estaciones del SENAMHI, así que avisa la helada real y no solo la del modelo.
+- **Corrección con estaciones reales (en validación):** en el fondo de los valles el aire frío se junta y el WRF no lo ve. Qasa corregirá la mínima con estaciones del SENAMHI para avisar la helada real y no solo la del modelo; la corrección se está reajustando con el modelo final.
 - **Dice qué hacer:** el aviso sale en el lenguaje del criador e indica la acción, no solo la temperatura.
 
 ## 5. ¿Cómo usa el producto la salida de tu modelo?
 
 1. Cada 6 h baja de Open-Meteo el GFS actual (horas pasadas + 72 h) y lo guarda en caché.
-2. El modelo (`src/hackathon/w70t.py`, los pesos de la submission final) produce mapas de 3 km de RH, T, U y V cada 3 h.
+2. El modelo (`src/hackathon/w70t.py`, los pesos de la submission final) produce mapas de 3 km de RH, T, U y V cada 3 h. Para la curva horaria de la noche, la app interpola las horas intermedias guiándose por el GFS horario (posproceso, sin pesos nuevos).
 3. Toma la mínima nocturna de cada píxel (03–12 UTC = 22–07 h local).
 4. La convierte en probabilidad de bajar de 0 °C y de −3 °C con una logística por banda de altura, calibrada con el OOF honesto del mismo modelo.
-5. En las estaciones del SENAMHI la corrige: `mínima real = a + c·mínima del modelo + e·HR de la noche`.
+5. (En validación) En las estaciones del SENAMHI la corregirá: `mínima real = a + c·mínima del modelo + e·HR de la noche`. Hoy la app muestra la salida del modelo sin corregir.
 6. Asigna a cada zona un nivel (sin aviso, atención, helada, helada fuerte), la hora más fría y el texto del aviso.
-7. La app (Streamlit) muestra el mapa, la zona elegida, el aviso para copiar o enviar por WhatsApp, y la confiabilidad.
+7. La app web tiene tres pantallas con una sola marca: **Su noche** (`/`, el aviso del criador y la lupa que compara el GFS de 27 km con la salida del modelo a 3 km), **Mapa** (`/mapa`, toda la puna y la noche hora a hora) y **Cómo funciona** (`/metodologia`).
 
 ## 6. Limitaciones y próximos pasos
 
@@ -70,10 +70,10 @@ Sobre los 4,500 m, la probabilidad calibrada de helada mejora la puntuación de 
 - **El modelo aprende del WRF, no de la realidad.** En los fondos de valle con noches despejadas, el WRF (y por eso el modelo) sale 3–5 °C más cálido. Con el modelo anterior (A'), en Pachacoto no avisaba ninguna de 102 heladas observadas; la corrección con el SENAMHI acertó el 62 % con 6 % de falsas alarmas. [Actualizar con el modelo final.]
 - **No hay estaciones sobre los 3,750 m.** Por eso, en la puna alta la corrección no está validada.
 - **Datos de entrenamiento:** cubren solo feb–jun de 2024 y el modelo no vio la temporada seca más fría.
-- **Resolución temporal:** el modelo da una salida cada 3 horas.
+- **Resolución temporal:** el modelo da una salida cada 3 horas. Las horas intermedias son interpoladas; el aviso se decide solo con las horas del modelo.
 
 **Próximos pasos:**
 - Validar los umbrales y el texto con criadores y técnicos.
-- Envío automático por WhatsApp o SMS, y avisos en quechua.
+- Bot de Telegram con el aviso diario (por las políticas de WhatsApp para mensajes automáticos), y avisos en quechua validados con hablantes.
 - Más estaciones, incluso de la puna alta (INAIGEM).
 - Riesgo de incendio para ago–nov y frío en campamentos para guías de montaña.

@@ -1,0 +1,103 @@
+/* Qasa · la marca común de las tres pantallas (Su noche, Mapa, Cómo funciona).
+   Una sola paleta: azul noche andino, crema lana, ocre y marrón de la puna, rojo textil; Instrument Serif + Manrope.
+   Los niveles de aviso y la escala de temperatura son los mismos en todo el producto. */
+@font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;src:url("/assets/instrument-serif.woff2") format("woff2")}
+@font-face{font-family:"Instrument Serif";font-style:italic;font-weight:400;font-display:swap;src:url("/assets/instrument-serif-italic.woff2") format("woff2")}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:400 800;font-display:swap;src:url("/assets/manrope.woff2") format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 500;font-display:swap;src:url("/assets/jetbrains-mono.woff2") format("woff2")}
+
+:root{
+  --noche:#0C2340; --noche-2:#16325A; --azul:#1E5AA8; --hielo:#9CC3E6; --hielo-2:#E8F0FA;
+  --lana:#F5EFE6; --lana-2:#EBE2D4; --ocre:#C98A4B; --pampa:#8C6A3F; --tierra:#69452E; --textil:#A23B47;
+  --ink:#1E1712; --ink-2:#4A3F36; --ink-3:#6E6257; --linea:#E0D5C4; --blanco:#FFFFFF;
+  /* niveles de aviso (los mismos en el mapa, el aviso y Telegram) */
+  --n0:#E4EFE3; --n0-t:#2F5A3A; --n1:#FFF0C9; --n1-t:#6E4B07; --n2:#FBD9BE; --n2-t:#83380F; --n3:#7A1E2C; --n3-t:#FFFFFF;
+  --serif:"Instrument Serif",Georgia,serif; --sans:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  --ancho:1600px; --margen:40px;   /* 40 px a los lados desde tableta hacia arriba (como la versión de Alondra); en celular, 20 px (ver abajo) */
+  --radio:24px; --sombra:0 18px 40px -24px rgba(12,35,64,.45);
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--lana);color:var(--ink);font:17px/1.55 var(--sans);overflow-x:clip}
+a{color:var(--azul)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--azul);outline-offset:3px;border-radius:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- cabecera: clara, sin franja; el menú es una cápsula azul noche ---------- */
+.q-top{background:transparent;color:var(--noche)}
+.q-top .q-in{display:flex;align-items:center;gap:14px;max-width:var(--ancho);margin:0 auto;padding:16px var(--margen) 8px}
+.q-logo{display:flex;align-items:center;gap:10px;margin-right:auto;text-decoration:none;color:var(--noche)}
+.q-logo svg path:first-child{fill:var(--noche)}
+.q-logo svg path:last-child{fill:var(--lana)}
+.q-logo b{font:400 34px/1 var(--serif)}
+.q-logo .m{display:flex;flex-direction:column;line-height:1.15;padding-left:10px;border-left:1px solid rgba(12,35,64,.25)}
+.q-logo .m strong{font:600 12px var(--mono);letter-spacing:2.6px;text-transform:uppercase;color:var(--ink-2)}
+.q-logo .m em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--ink-3)}
+.q-nav{display:flex;gap:4px;padding:5px;border-radius:999px;background:var(--noche);box-shadow:0 12px 26px -16px rgba(12,35,64,.8)}
+.q-nav a{padding:9px 18px;border-radius:999px;color:#DCE6F2;text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap}
+.q-nav a:hover{background:rgba(255,255,255,.12);color:#fff}
+.q-nav a[aria-current=page]{background:var(--lana);color:var(--azul)}
+@media (max-width:720px){
+  .q-top .q-in{flex-wrap:wrap;gap:10px;padding:12px 14px 6px}
+  .q-logo .m em{display:none}.q-logo b{font-size:30px}
+  .q-nav{order:3;width:100%;justify-content:space-between}
+  .q-nav a{flex:1;text-align:center;padding:8px 6px;font-size:14px}
+}
+/* aviso de demostración: una línea discreta bajo la cabecera, no una franja */
+.q-demo{background:transparent;color:var(--ink-2);font-size:14px}
+.q-demo .q-in{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;max-width:var(--ancho);margin:0 auto;padding:4px var(--margen) 6px}
+.q-demo b{color:var(--ink)}
+.q-demo a{color:var(--azul);font-weight:800}
+.q-demo .q-chip-demo{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--noche);color:#fff;font-weight:800;font-size:12.5px;letter-spacing:.3px}
+
+/* ---------- estructura ---------- */
+.q-main{max-width:var(--ancho);margin:0 auto;padding:22px var(--margen) 48px}
+.q-sec{margin-top:clamp(36px,6vw,64px)}
+.q-kicker{margin:0;font:600 13px var(--sans);letter-spacing:1.6px;text-transform:uppercase;color:var(--tierra)}
+.q-kicker .qu{text-transform:none;letter-spacing:0;font-weight:600}
+.q-h2{margin:6px 0 0;font:400 clamp(34px,4.4vw,54px)/1.02 var(--serif);letter-spacing:-.4px;text-wrap:balance}
+.q-h2 em{color:var(--azul)}
+.q-lead{margin:12px 0 0;max-width:720px;color:var(--ink-2);font-size:clamp(16px,1.5vw,18px)}
+.q-card{background:var(--blanco);border:1px solid var(--linea);border-radius:var(--radio);padding:clamp(18px,3vw,26px)}
+.q-card h3{margin:0 0 12px;font:400 clamp(28px,3.2vw,36px)/1.05 var(--serif)}
+.q-card h3 .qu{display:block;font:600 18px var(--sans);color:var(--tierra);margin-bottom:4px}
+.q-grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.q-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media (max-width:900px){.q-grid2,.q-grid3{grid-template-columns:minmax(0,1fr)}}
+.q-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:13px 20px;border-radius:999px;border:0;background:var(--noche);color:#fff;font-weight:800;font-size:16px;text-decoration:none}
+.q-btn:hover{background:var(--azul)}
+.q-btn.sec{background:var(--blanco);color:var(--ink);border:2px solid var(--linea)}
+.q-btn.sec:hover{border-color:var(--tierra);background:var(--blanco)}
+.q-nota{color:var(--ink-3);font-size:14px}
+
+/* ---------- niveles de aviso ---------- */
+.q-nivel{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-weight:800;font-size:14px;background:var(--n0);color:var(--n0-t)}
+.q-nivel[data-n="Atención"]{background:var(--n1);color:var(--n1-t)}
+.q-nivel[data-n="Helada"]{background:var(--n2);color:var(--n2-t)}
+.q-nivel[data-n="Helada fuerte"]{background:var(--n3);color:var(--n3-t)}
+
+/* ---------- escala de temperatura ---------- */
+.q-escala{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-3);font-weight:700}
+.q-escala i{flex:1;height:10px;border-radius:999px;background:linear-gradient(90deg,#0C2340,#1E5AA8 25%,#9CC3E6 42%,#F5EFE6 50%,#E2C08F 62%,#C98A4B 78%,#69452E)}
+
+/* ---------- Telegram ---------- */
+.q-tg{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;padding:20px 22px;border-radius:var(--radio);background:var(--hielo-2);border:2px dashed var(--hielo);color:var(--noche)}
+.q-tg svg{flex:none}
+.q-tg div{flex:1 1 260px}
+.q-tg b{display:block;font-size:18px}
+.q-tg span{color:var(--ink-2);font-size:15px}
+.q-tg a.q-btn{display:none}
+.q-tg.vivo{border-style:solid}.q-tg.vivo a.q-btn{display:inline-flex}
+
+/* ---------- pie ---------- */
+.q-pie{background:#071629;color:#AFC0D3;font-size:14px}
+.q-pie .q-in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 28px;max-width:var(--ancho);margin:0 auto;padding:26px var(--margen)}
+.q-pie a{color:#DCE6F2}
+.q-pie p{margin:0}
+
+/* en celular el margen baja a 20 px para no apretar el contenido */
+@media (max-width:720px){:root{--margen:20px}}

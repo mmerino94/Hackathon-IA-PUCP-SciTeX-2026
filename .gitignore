@@ -39,3 +39,8 @@ motor/redes/
 !motor/b1/*.npz
 motor/b1/redes/
 motor/b1/etapa1/
+audio_muestras/
+
+# Archivos locales
+.DS_Store
+app_server.log

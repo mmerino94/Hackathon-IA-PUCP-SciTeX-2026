@@ -91,7 +91,7 @@ class TestPayloadWeb(unittest.TestCase):
             patch.object(qasa_web, "noches", return_value=[self.night]),
         ):
             payload = qasa_web.build_nights_payload()
-        self.assertEqual(payload, {"nights": ["noche de prueba"], "demo": None})
+        self.assertEqual(payload, {"nights": ["noche de prueba"], "demo": None, "updatedAt": None})
 
     def test_endpoints_de_zonas_y_noches_responden_en_json(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), qasa_web.QasaHandler)
@@ -118,31 +118,42 @@ class TestPayloadWeb(unittest.TestCase):
             server.server_close()
             thread.join()
 
-    def test_app_ganadera_y_vistas_tecnicas_tienen_rutas_separadas(self):
+    def test_tres_pantallas_con_una_marca_y_redirecciones(self):
+        from urllib.error import HTTPError
+        from urllib.request import HTTPRedirectHandler, build_opener
+
+        class SinSeguir(HTTPRedirectHandler):
+            def redirect_request(self, *a, **k):
+                return None
+
         server = ThreadingHTTPServer(("127.0.0.1", 0), qasa_web.QasaHandler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
         try:
-            with urlopen(f"http://127.0.0.1:{server.server_port}/") as response:
-                technical = response.read().decode("utf-8")
-            self.assertIn("Vistas principales Qasa", technical)
-            self.assertIn(r'href=\"/ganadero\"', technical)
-            with urlopen(f"http://127.0.0.1:{server.server_port}/main") as response:
-                self.assertEqual(
-                    int(response.headers["Content-Length"]),
-                    len(technical.encode("utf-8")),
-                )
-            with urlopen(f"http://127.0.0.1:{server.server_port}/ganadero") as response:
-                farmer = response.read().decode("utf-8")
-            self.assertIn('href="/main"', farmer)
-            self.assertNotIn("<iframe", farmer)
-            self.assertNotIn('id="tecnica"', farmer)
-            self.assertTrue(all(
-                endpoint in farmer
-                for endpoint in ("/api/zones", "/api/nights", "/api/forecast")
-            ))
-            self.assertNotIn("window.QASA_DATA", farmer)
-            self.assertNotIn("window.QASA_AUDIO", farmer)
+            paginas = {}
+            for ruta in ("/", "/mapa", "/metodologia"):
+                with urlopen(base + ruta) as response:
+                    paginas[ruta] = response.read().decode("utf-8")
+                # las tres usan la misma marca y la misma cabecera
+                self.assertIn('href="/qasa_marca.css', paginas[ruta])
+                self.assertIn('class="q-nav"', paginas[ruta])
+                self.assertNotIn("<iframe", paginas[ruta])
+            self.assertTrue(all(e in paginas["/"] for e in ("/api/zones", "/api/nights", "/api/forecast", "/api/lupa")))
+            self.assertTrue(all(e in paginas["/mapa"] for e in ("/api/fino", "/api/punto", "/api/caserios")))
+            for ruta in ("/qasa_marca.css", "/qasa_comun.js", "/assets/manrope.woff2", "/favicon.svg"):
+                with urlopen(base + ruta) as response:
+                    self.assertEqual(response.status, 200)
+            # las direcciones de versiones anteriores llevan a su pantalla actual
+            for vieja, nueva in (("/ganadero", "/"), ("/main", "/mapa"), ("/ventana-horaria", "/mapa#noche"), ("/portal", "/")):
+                with self.assertRaises(HTTPError) as ctx:
+                    build_opener(SinSeguir).open(base + vieja)
+                self.assertEqual(ctx.exception.code, 301)
+                self.assertEqual(ctx.exception.headers["Location"], nueva)
+            with urlopen(base + "/api/config") as response:
+                config = json.loads(response.read())
+            self.assertIn("telegram", config)
+            self.assertEqual(config["demoDate"], qasa_web.DEMO_DESDE)
         finally:
             server.shutdown()
             server.server_close()
@@ -156,7 +167,7 @@ class TestPayloadWeb(unittest.TestCase):
             for name, path in qasa_web.IMAGE_ASSETS.items():
                 with urlopen(f"http://127.0.0.1:{server.server_port}/images/{name}") as response:
                     self.assertEqual(response.status, 200)
-                    expected_type = "image/webp" if path.suffix == ".webp" else "image/jpeg"
+                    expected_type = {".webp": "image/webp", ".png": "image/png"}.get(path.suffix, "image/jpeg")
                     self.assertEqual(response.headers.get_content_type(), expected_type)
                     self.assertEqual(
                         int(response.headers["Content-Length"]),

@@ -1,0 +1,11 @@
+{
+ "norte": -8.389613628387451,
+ "sur": -10.277686595916748,
+ "oeste": -78.04666519165039,
+ "este": -77.08993148803711,
+ "paso_grados": 0.0008333333333333334,
+ "filas": 2266,
+ "columnas": 1148,
+ "fuente": "Copernicus GLO-30 (ESA), promediado a ~90 m; costa al oeste de 78° O con la grilla de 3 km del reto",
+ "hoyas": "hondonadas: altura 25 m bajo el promedio de ~1.2 km, pendiente < 8°, sobre 3,500 m"
+}
