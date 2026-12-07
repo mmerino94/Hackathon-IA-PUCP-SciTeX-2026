@@ -100,6 +100,15 @@ button{cursor:pointer}
 .q-pie .q-in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 28px;max-width:var(--ancho);margin:0 auto;padding:26px var(--margen)}
 .q-pie a{color:#DCE6F2}
 .q-pie p{margin:0}
+.q-pie .q-in{align-items:center}
+.q-pie-marca{display:inline-flex;align-items:center;gap:10px;color:#AFC0D3;text-decoration:none;font-size:12px;letter-spacing:.4px}
+.q-pie-marca{gap:14px}
+.q-pie-logo{height:26px;width:auto;display:block}
+.q-pie-caras{display:flex}
+.q-pie-caras img{width:36px;height:36px;border-radius:50%;object-fit:cover;display:block;border:2px solid #DCE6F2;box-shadow:0 0 0 2px #071629;margin-left:-8px}
+.q-pie-caras img:first-child{margin-left:0}
+.q-pie-txt{font-size:13px}
+.q-pie-marca:hover{color:#DCE6F2}
 
 /* en celular el margen baja a 20 px para no apretar el contenido */
 @media (max-width:720px){:root{--margen:20px}}

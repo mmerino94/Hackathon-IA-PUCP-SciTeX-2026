@@ -88,7 +88,7 @@
       f.querySelector(".q-in").innerHTML = `<span class="q-chip-demo">DEMOSTRACIÓN</span><span>Pronóstico con el GFS del <b>${Q.fecha.split("-").reverse().join("/")}</b>: una noche de helada real de la temporada seca.</span>`;
       f.hidden = false;   // en modo demostración se avisa siempre que no es el pronóstico de hoy
     }
-    // sin demostración no hay franja: la portada ya ofrece «Ver una noche de helada real»
+    // sin demostración no hay franja (la demostración se abre con ?fecha=AAAA-MM-DD)
     void demoDate;
     void aqui;
   };
