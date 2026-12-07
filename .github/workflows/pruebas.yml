@@ -1,5 +1,5 @@
 # Corre las pruebas de tests/ en cada PR y en cada push a main.
-# Liviano a propósito: las pruebas solo necesitan numpy y pandas (sin torch ni la data de Kaggle).
+# Liviano a propósito: numpy, pandas, scipy, requests y Pillow (sin torch ni la data de Kaggle).
 # No despliega nada ni usa secretos.
 name: Pruebas
 
@@ -25,6 +25,6 @@ jobs:
         with:
           python-version: "3.13"
       - name: Dependencias de las pruebas (versiones de requirements.txt)
-        run: pip install --disable-pip-version-check $(grep -E '^(numpy|pandas)==' requirements.txt)
+        run: pip install --disable-pip-version-check $(grep -E '^(numpy|pandas|scipy|requests|pillow)==' requirements.txt)
       - name: Pruebas
         run: python -m unittest discover -s tests -v
