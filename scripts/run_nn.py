@@ -34,6 +34,8 @@ a = ap.parse_args()
 cfg = dict(BASE_CFG, **json.loads(a.cfg))
 if a.epochs:
     cfg["epochs"] = a.epochs
+if os.environ.get("SCITEX_EPOCAS"):
+    cfg["epochs"] = int(os.environ["SCITEX_EPOCAS"])   # solo la prueba rápida del notebook; sin la variable no cambia nada
 dev = get_device()
 print(f"[{a.name}] dispositivo={dev} cfg={cfg}", flush=True)
 t0 = time.time()

@@ -1,0 +1,16 @@
+{
+ "score_cortes_1_2": 0.45723806482819973,
+ "params": {
+  "n_estimators": 600,
+  "learning_rate": 0.022133205855970544,
+  "num_leaves": 459,
+  "min_child_samples": 61,
+  "subsample": 0.6829478565939082,
+  "subsample_freq": 1,
+  "colsample_bytree": 0.5782905503534163,
+  "reg_lambda": 22.96142142629086,
+  "n_jobs": 4,
+  "max_bin": 127
+ },
+ "n_ensayos": 49
+}
