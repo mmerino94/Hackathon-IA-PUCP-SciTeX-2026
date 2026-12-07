@@ -44,3 +44,7 @@ audio_muestras/
 # Archivos locales
 .DS_Store
 app_server.log
+
+# Sitio armado para Vercel (scripts/preparar_vercel.py)
+sitio_vercel/
+.vercel/
