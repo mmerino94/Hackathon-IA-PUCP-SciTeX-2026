@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| **Integrantes** | [Nombre completo] · [Nombre completo] · [Nombre completo] · [Nombre completo] |
+| **Integrantes** | Manuel Antonio Merino Huaman · Jorge Armando Laban Hijar · Alondra Rosangela Villavicencio Acosta · José Jamir Sánchez Hinostroza |
 | **Video pitch** | [enlace al video] |
 | **Reporte del producto** | [`REPORTE_PRODUCTO.md`](REPORTE_PRODUCTO.md) |
 | **Modelo del producto** | **W70T sin B' + 0.6 %RH**: es la submission final **`ens_W70T_sinBp_RH060.csv`** (público 0.52739). El producto carga sus pesos. |

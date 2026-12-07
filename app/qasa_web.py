@@ -55,6 +55,13 @@ IMAGE_ASSETS = {
     "qasa_lupa_3km.webp": ROOT / "app" / "assets" / "qasa_lupa_3km.webp",
     "qasa_qr_telegram.png": ROOT / "app" / "assets" / "qasa_qr_telegram.png",
     "qasa_hoyas.png": ROOT / "app" / "assets" / "qasa_hoyas.png",   # hondonadas donde el frío se junta (scripts/preparar_terreno.py)   # QR del bot @qasa_heladas_bot (hecho con Telegram)
+    # equipo SciTeX (Cómo funciona y pie de página): imagotipo y retratos (los de Jorge, Alondra y Jamir, generados con IA, Codex, a partir de sus fotos)
+    "scitex_blanco.png": ROOT / "app" / "assets" / "scitex_blanco.png",
+    "scitex_color.png": ROOT / "app" / "assets" / "scitex_color.png",
+    "equipo_manuel.webp": ROOT / "app" / "assets" / "equipo_manuel.webp",
+    "equipo_jorge.webp": ROOT / "app" / "assets" / "equipo_jorge.webp",
+    "equipo_alondra.webp": ROOT / "app" / "assets" / "equipo_alondra.webp",
+    "equipo_jamir.webp": ROOT / "app" / "assets" / "equipo_jamir.webp",
 }
 # fecha de la demostración: la noche más fría del periodo de prueba (21–22 jul 2024, 5 de las 8 zonas bajo 0 °C)
 DEMO_DESDE = "2024-07-20"
