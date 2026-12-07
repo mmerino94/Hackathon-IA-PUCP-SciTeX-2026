@@ -33,7 +33,7 @@ imagen = (
     .apt_install("ffmpeg")
     .pip_install("torch==2.15.0", extra_index_url="https://download.pytorch.org/whl/cpu")
     .pip_install("numpy==2.4.6", "pandas==3.1.1", "scipy==1.17.1", "scikit-learn==1.9.1", "lightgbm==4.7.0",
-                 "requests==2.34.2", "fastapi[standard]")
+                 "requests==2.34.2", "pillow", "fastapi[standard]")
     .env({"PYTHONPATH": f"{REMOTO}/app:{REMOTO}/src", "TZ": LIMA})
     .add_local_dir(RAIZ / "src", f"{REMOTO}/src", ignore=["**/__pycache__/**"])
     .add_local_dir(RAIZ / "scripts", f"{REMOTO}/scripts", ignore=["**/__pycache__/**"])
