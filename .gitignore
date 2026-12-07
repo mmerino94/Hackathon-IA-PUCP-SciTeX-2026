@@ -39,3 +39,5 @@ motor/redes/
 !motor/b1/*.npz
 motor/b1/redes/
 motor/b1/etapa1/
+# GFS guardado de las fechas de demostración (scripts/guardar_gfs_demo.py)
+!app/demo/*.npz

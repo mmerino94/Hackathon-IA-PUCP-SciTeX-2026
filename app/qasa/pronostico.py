@@ -28,12 +28,21 @@ MOTOR = RAIZ / "motor"
 HISTORIA_H = 30          # las redes miran 24 h hacia atrás; se piden 30 para tener margen
 HORIZONTE_H = 78        # horas de pronóstico que muestra la app
 EXTRA_H = 6             # la etapa 1 de B1 mira el GFS hasta 6 h después de cada hora: se piden y no se muestran
+# GFS ya descargado de las fechas de demostración (gfs_<desde>_<hasta>.npz, lo deja scripts/guardar_gfs_demo.py).
+# El archivo histórico de Open-Meteo puede tardar más de un minuto en responder: la demo no depende de él.
+DEMOS = RAIZ / "app" / "demo"
 
 
 def descargar_gfs(horas: int = HORIZONTE_H, desde: str | None = None, hasta: str | None = None, cache: str | None = None):
-    """GFS de Open-Meteo. Con `desde`/`hasta` (YYYY-MM-DD) baja fechas pasadas (modo demostración/validación)."""
+    """GFS de Open-Meteo. Con `desde`/`hasta` (YYYY-MM-DD) baja fechas pasadas (modo demostración/validación);
+    si esas fechas están guardadas en app/demo/, las lee de ahí."""
     if desde:
-        X, t = get_gfs_forecast(start_date=desde, end_date=hasta or desde)
+        guardado = DEMOS / f"gfs_{desde}_{hasta or desde}.npz"
+        if guardado.is_file():
+            with np.load(guardado) as d:
+                X, t = d["X"], d["times"]
+        else:
+            X, t = get_gfs_forecast(start_date=desde, end_date=hasta or desde)
     else:
         X, t = get_gfs_forecast(forecast_hours=horas, past_hours=HISTORIA_H, cache_path=cache, cache_max_age_h=6)
     return X, pd.to_datetime(pd.Series(t).astype(str), format="%Y%m%d%H").values

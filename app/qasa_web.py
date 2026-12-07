@@ -236,19 +236,27 @@ def build_zones_payload() -> list[dict]:
     ]
 
 
-def build_nights_payload() -> dict:
-    """Lista las noches disponibles usando la salida actual del motor."""
-    forecast = _forecast(None)
-    current_time = pd.Timestamp.now(tz="UTC").tz_localize(None)
+def build_nights_payload(desde: str | None = None) -> dict:
+    """Lista las noches disponibles usando la salida actual del motor.
+
+    Con `desde` (fecha pasada, como ?date= en las vistas técnicas) las noches salen de ese pronóstico y se marca
+    como demostración la que empieza ese día: con 2024-07-17, la del 17 al 18 (el pronóstico arranca a las 00 UTC
+    del 17, así que su primera noche es la del 16 al 17). La app ganadera abre esa y muestra su cartel."""
+    forecast = _forecast(desde)
+    current_time = None if desde else pd.Timestamp.now(tz="UTC").tz_localize(None)
     available_nights = noches(
         forecast["Y"], forecast["times"], forecast["static"],
         cargar_calibracion(), ahora=current_time,
     )
     if not available_nights:
         raise RuntimeError("El pronóstico no contiene noches completas para mostrar.")
+    demo = None
+    if desde:   # la noche que amanece al día siguiente de `desde`; si no está, la primera
+        demo = next((i for i, night in enumerate(available_nights)
+                     if night.dia_utc.normalize() > pd.Timestamp(desde)), 0)
     return {
         "nights": [night.etiqueta for night in available_nights],
-        "demo": None,
+        "demo": demo,
     }
 
 
@@ -313,7 +321,10 @@ class QasaHandler(BaseHTTPRequestHandler):
         params = parse_qs(request.query)
         try:
             if request.path == "/api/nights":
-                payload = build_nights_payload()
+                desde = params.get("date", [None])[0]
+                if desde:
+                    date.fromisoformat(desde)
+                payload = build_nights_payload(desde)
                 self._send_json(payload)
                 return
             if request.path == "/api/map":

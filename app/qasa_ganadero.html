@@ -317,12 +317,17 @@ window.QASA_MINI = "/images/qasa_ganadero_mini.webp";
     return `${n} de la noche`;
   }
   const hDe = (s) => s ? parseInt(s, 10) : null;
-  const nocheLarga = (et) => et.replace(/\b(lun|mar|mié|jue|vie|sáb|dom)\b/g, (d) => DIAS[d]).replace(/ (ene|feb|mar|abr|may|jun|jul|ago|set|oct|nov|dic)$/, (m, x) => ` de ${MESES[x]}`);
+  const nocheLarga = (et) => et.replace(/(?<!\p{L})(lun|mar|mié|jue|vie|sáb|dom)(?!\p{L})/gu, (d) => DIAS[d]).replace(/ (ene|feb|mar|abr|may|jun|jul|ago|set|oct|nov|dic)$/, (m, x) => ` de ${MESES[x]}`);
   const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const leer = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const saludo = () => { const h = new Date().getHours(); return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"; };
 
   const st = { zones: [], zone: leer("qasa-zona"), night: null, demo: null, nights: [], f: null };
+  // Demostración con una fecha pasada (/ganadero?date=2024-07-17), como ?date= en las vistas técnicas.
+  // Sin fecha, la noche de hoy. Con fecha, todas las noches son de ese pronóstico y se rotula el cartel.
+  const DEMO = ((d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d : null))(new URLSearchParams(location.search).get("date"));
+  const conFecha = (url) => (DEMO ? `${url}${url.includes("?") ? "&" : "?"}date=${DEMO}` : url);
+  if (DEMO) $("demo").textContent = `Demostración · pronóstico de ${Object.values(MESES)[+DEMO.slice(5, 7) - 1]} ${DEMO.slice(0, 4)}`;
   async function api(url) { const r = await fetch(url); const d = await r.json(); if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`); return d; }
   function fallo(e) { $("err").hidden = false; $("err").textContent = "No pudimos cargar el aviso. Revise su conexión e intente de nuevo. (" + e.message + ")"; }
 
@@ -377,7 +382,7 @@ window.QASA_MINI = "/images/qasa_ganadero_mini.webp";
     detener();
     $("pick").hidden = true; $("app").hidden = false;
     try {
-      const q = (n) => `/api/forecast?zone=${encodeURIComponent(st.zone)}&night=${n}`;
+      const q = (n) => conFecha(`/api/forecast?zone=${encodeURIComponent(st.zone)}&night=${n}`);
       const f = await api(q(st.night)); st.f = f; pintar(f);
       const sig = [1, 2, 3].map((k) => st.night + k).filter((n) => n < st.nights.length);
       pintarProximas(await Promise.all(sig.map((n) => api(q(n)))));
@@ -389,7 +394,7 @@ window.QASA_MINI = "/images/qasa_ganadero_mini.webp";
     const lv = ["Sin aviso", "Atención", "Helada", "Helada fuerte"].indexOf(f.risk), n = NIV[f.risk], noche = nocheLarga(f.night);
     $("hola").innerHTML = `${saludo()}. Esta es la ${noche} en <b></b>.`;
     $("hola").querySelector("b").textContent = corto(f.zone);
-    $("demo").hidden = st.night !== st.demo;
+    $("demo").hidden = !DEMO && st.night !== st.demo;
     $("scene").className = "scene " + n.c;
     const e = efectos(lv); $("fx").innerHTML = e.fx; $("astro").innerHTML = e.astro;
     $("art").setAttribute("aria-label", lv >= 2 ? "Alpacas en la puna de noche, con escarcha en el pasto" : lv === 1 ? "Alpacas en la puna al anochecer" : "Alpacas pastando en la puna por la tarde");
@@ -538,7 +543,7 @@ window.QASA_MINI = "/images/qasa_ganadero_mini.webp";
   // ------------------------------------------------------------------ inicio
   (async () => {
     try {
-      const [zs, ns] = await Promise.all([api("/api/zones"), api("/api/nights")]);
+      const [zs, ns] = await Promise.all([api("/api/zones"), api(conFecha("/api/nights"))]);
       st.zones = zs; st.nights = ns.nights; st.demo = ns.demo; st.night = ns.demo === null ? 0 : ns.demo;
       if (st.zone && zs.some((z) => z.name === st.zone)) mostrar(); else { st.zone = null; pintarZonas(); $("pick").hidden = false; }
     } catch (e) { fallo(e); }
