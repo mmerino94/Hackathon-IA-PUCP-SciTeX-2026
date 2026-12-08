@@ -26,6 +26,11 @@ def main() -> None:
     ap.add_argument("--api", default=MODAL_WEB, help="URL del servidor web de Qasa en Modal")
     a = ap.parse_args()
     dest = pathlib.Path(a.salida)
+    enlace = dest / ".vercel"                      # el enlace con el proyecto de Vercel se conserva
+    guardado = pathlib.Path(str(dest) + ".vercel-enlace")
+    if enlace.is_dir():
+        shutil.rmtree(guardado, ignore_errors=True)
+        shutil.move(str(enlace), str(guardado))
     shutil.rmtree(dest, ignore_errors=True)
     (dest / "images").mkdir(parents=True)
     (dest / "assets").mkdir()
@@ -67,6 +72,8 @@ def main() -> None:
                                             {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"}]},
         ],
     }
+    if guardado.is_dir():
+        shutil.move(str(guardado), str(enlace))
     (dest / "vercel.json").write_text(json.dumps(conf, ensure_ascii=False, indent=1))
     n = sum(1 for _ in dest.rglob("*") if _.is_file())
     tam = sum(f.stat().st_size for f in dest.rglob("*") if f.is_file()) / 1e6

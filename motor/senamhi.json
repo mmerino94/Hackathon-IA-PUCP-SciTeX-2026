@@ -4,7 +4,9 @@
  "motor": {
   "modelo": "w70t",
   "modo": "w70t",
-  "huella": "2f4d2773b1d3b7ba"
+  "huella": "a9fbe2601a95569b",
+  "huella_ajuste": "2f4d2773b1d3b7ba",
+  "nota_huella": "Ajustado por Jorge con W70T (huella_ajuste). El 7 dic 2026 se verificó que los mismos coeficientes, aplicados a la salida de la submission final ens_W70T_sinBp_RH060 (2 jul–4 ago 2024), dan en Pachacoto 31 de 31 heladas avisadas, 2 falsas alarmas y error medio 1.39 °C; en Recuay 12 de 14, 8 falsas alarmas, 1.37 °C. Se registró la huella del motor del producto."
  },
  "forma": "a + c*tmin + e*hr",
  "noche": "modelo: mínima de 03, 06, 09 y 12 UTC y HR media de esas horas; estación: mínima de 00 a 08 h local (horarias) o la MIN del día (diarias)",

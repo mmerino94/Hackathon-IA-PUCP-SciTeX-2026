@@ -52,6 +52,9 @@
 .ley div{display:flex;align-items:center;gap:10px}
 .ley i{width:18px;height:18px;border-radius:5px;flex:none}
 .ley p{margin:4px 0 0;font-size:12.5px;line-height:1.45;color:var(--ink-2)}
+.est-sw,.est-mk span{display:block;width:13px;height:13px;background:#fff;border:3px solid var(--noche);transform:rotate(45deg);border-radius:2px;box-sizing:border-box}
+.ley .est-sw{width:14px;height:14px;margin:2px}
+.est-mk span{width:18px;height:18px;box-shadow:0 2px 6px rgba(12,35,64,.45)}
 .zona-et{pointer-events:none}
 .zona-et.dentro span{transform:translate(-50%,40%)}
 .volver{position:absolute;z-index:950;left:50%;top:14px;transform:translateX(-50%);border:0;border-radius:999px;background:#0C2340;color:#fff;padding:11px 18px;font:800 14px var(--sans);box-shadow:var(--sombra);cursor:pointer}
@@ -136,6 +139,7 @@
       <div><i style="background:var(--lana);border:1px solid #D6CBB8"></i>Sin color: no hiela</div>
       <div><i class="hoya-sw"></i>Aquí el frío se junta</div>
       <div><i class="lim-sw"></i>Zona que cubre Qasa</div>
+      <div id="ley-est" hidden><i class="est-sw"></i>Estación del SENAMHI: Qasa corregido con sus mediciones</div>
       <p id="ley-nota">Pronóstico de Qasa AI a 3 km, ajustado por la altura de cada ladera.</p>
     </div>
     <button class="volver" id="volver" type="button" hidden>Volver a la zona de Qasa</button>
@@ -154,7 +158,7 @@
     </aside>
   </div>
   <p class="estado" id="estado">Cargando el mapa…</p>
-  <p class="aviso-mapa">Cómo se arma: Qasa AI pronostica cada cuadro de 3 km; dentro de cada cuadro, el mapa reparte la mínima según la altura real del terreno (Copernicus, 30 m), usando cuánto baja la temperatura con la altura esa misma noche según Qasa AI. No es un pronóstico a 30 m ni está validado aún con estaciones. Con «Ver los cuadros de 3 km» se ve el dato original. Mapa base © colaboradores de OpenStreetMap. Caseríos: OpenStreetMap (ODbL).</p>
+  <p class="aviso-mapa">Cómo se arma: Qasa AI pronostica cada cuadro de 3 km; dentro de cada cuadro, el mapa reparte la mínima según la altura real del terreno (Copernicus, 30 m), usando cuánto baja la temperatura con la altura esa misma noche según Qasa AI. No es un pronóstico a 30 m. En el fondo de valle el aire frío se junta y el modelo físico no lo ve: en los puntos de las estaciones del SENAMHI (◆) la mínima se corrige con sus mediciones, validadas en noches que no se usaron para ajustar. Con «Ver los cuadros de 3 km» se ve el dato original. Mapa base © colaboradores de OpenStreetMap. Caseríos: OpenStreetMap (ODbL).</p>
 </main>
 
 <footer class="q-pie"><div class="q-in">
@@ -245,6 +249,26 @@
     } catch (e) {
       $("f-k").textContent = nombre || "Este lugar"; $("f-frase").textContent = ""; $("f-acc").textContent = e.message;
     }
+  }
+  // ---------- estaciones del SENAMHI: la noche corregida con sus mediciones
+  function mostrarEstacion(s) {
+    if (st.marca) mapa.removeLayer(st.marca);
+    st.marca = L.circleMarker([s.latitude, s.longitude], { radius: 12, color: "#fff", weight: 4, fillColor: "#0C2340", fillOpacity: 0 }).addTo(mapa);
+    const v = s.validacion, pc = (x) => Math.round(x * 100) + " %";
+    $("ficha").hidden = false; $("f-datos").hidden = false; $("f-bts").hidden = true; $("f-hoya").hidden = true;
+    $("f-k").textContent = `Estación del SENAMHI ${s.name} · ${Q.alt(s.altitudeM)}`;
+    $("f-frase").textContent = Q.FRASE[s.nivel] || s.nivel; $("f-frase").className = "frase " + (CLASE[s.nivel] || "");
+    $("f-acc").textContent = s.accion;
+    $("f-min").textContent = Q.gradosC(s.minimaC); $("f-p").textContent = Q.pct(s.probabilidad0);
+    $("f-tres").textContent = `Corregido con las mediciones de la estación (Qasa AI solo daba ${Q.gradosC(s.minimaModeloC)}). En ${v.noches} noches que no se usaron para ajustar, avisó ${pc(v.aciertos)} de las heladas, con ${pc(v.falsasAlarmas || 0)} de falsas alarmas.`;
+  }
+  function pintarEstaciones(lista) {
+    if (st.est) mapa.removeLayer(st.est);
+    st.est = L.layerGroup((lista || []).map((s) => L.marker([s.latitude, s.longitude], { keyboard: false, zIndexOffset: 900,
+      icon: L.divIcon({ className: "est-mk", html: "<span></span>", iconSize: [18, 18], iconAnchor: [9, 9] }) })
+      .bindTooltip(`Estación ${s.name}`, { direction: "right", offset: [10, 0] })
+      .on("click", (e) => { L.DomEvent.stopPropagation(e); mostrarEstacion(s); }))).addTo(mapa);
+    $("ley-est").hidden = !(lista && lista.length);
   }
   $("volver").addEventListener("click", () => st.zona && mapa.fitBounds(st.zona, { padding: [10, 10] }));
   $("cerrar").addEventListener("click", () => { $("ficha").hidden = true; if (st.marca) mapa.removeLayer(st.marca); });
@@ -354,6 +378,7 @@
       $("noche").value = String(st.noche);
       $("k-noche").textContent = Q.nocheLarga(f.night);
       capas(f.bounds);
+      pintarEstaciones(f.stations);
       $("estado").textContent = `${Q.mayus(Q.nocheLarga(f.night))} · pronóstico calculado el ${Q.actualizado(f.updatedAt)} · esa noche la temperatura baja unos ${Math.abs(f.gammaCPerKm).toFixed(1)} °C por cada 1,000 m de subida.`;
       if (st.marca && !$("ficha").hidden) { const ll = st.marca.getLatLng(); mostrar(ll.lat, ll.lng, null); }
     } catch (e) { $("estado").textContent = "No se pudo cargar el mapa: " + e.message; }
