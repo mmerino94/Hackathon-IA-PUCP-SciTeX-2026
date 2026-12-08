@@ -48,3 +48,4 @@ app_server.log
 # Sitio armado para Vercel (scripts/preparar_vercel.py)
 sitio_vercel/
 .vercel/
+sitio_vercel.vercel-enlace/

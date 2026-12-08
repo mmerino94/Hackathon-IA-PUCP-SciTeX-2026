@@ -28,6 +28,7 @@ from qasa.heladas import (
     ventanas_accion,
 )
 from qasa import fino
+from qasa import senamhi
 from qasa.pronostico import pronosticar
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -299,11 +300,54 @@ def _mapa_fino(night_index: int = 0, desde: str | None = None) -> dict:
     return hit[1]
 
 
+_senamhi_cfg = senamhi.cargar()
+_senamhi_ok: dict = {}
+
+
+def senamhi_activo() -> bool:
+    """La corrección con estaciones del SENAMHI vale si sus coeficientes son del motor que corre (se revisa una vez)."""
+    if "ok" not in _senamhi_ok:
+        try:
+            _senamhi_ok["ok"] = bool(_senamhi_cfg) and senamhi.vigente(_senamhi_cfg)
+        except Exception:
+            _senamhi_ok["ok"] = False
+    return _senamhi_ok["ok"]
+
+
+def build_estaciones(night_index: int = 0, desde: str | None = None) -> list[dict]:
+    """La noche corregida en el punto de cada estación del SENAMHI (fondo de valle), con su validación fuera de muestra."""
+    if not senamhi_activo():
+        return []
+    forecast = _forecast(desde)
+    night = _noches(forecast, desde)[night_index]
+    tabla = senamhi.por_estacion(forecast["Y"], forecast["times"], forecast["static"], _senamhi_cfg)
+    tabla = tabla[pd.DatetimeIndex(tabla["fecha"]).normalize() == pd.Timestamp(night.dia_utc).normalize()]
+    out = []
+    for _, f in tabla.iterrows():
+        e = _senamhi_cfg["estaciones"][f["estacion"]]
+        v = e["validacion"]["corregido"]
+        niv, acc = nivel(float(f["p0"]), float(f["p3"]))
+        out.append({"id": f["estacion"], "name": f["nombre"], "latitude": e["lat"], "longitude": e["lon"],
+                    "altitudeM": e["altitud_m"], "minimaC": round(float(f["tmin"]), 1),
+                    "minimaModeloC": round(float(f["tmin_motor"]), 1), "probabilidad0": round(float(f["p0"]), 2),
+                    "probabilidad3": round(float(f["p3"]), 2), "nivel": niv, "accion": acc,
+                    "validacion": {"noches": e["validacion"]["noches"], "heladas": e["validacion"]["heladas"],
+                                   "aciertos": v["aciertos"], "falsasAlarmas": v["falsas_alarmas"],
+                                   "errorMedioC": v["error_medio"]}})
+    return out
+
+
 def build_fino_payload(night_index: int = 0, desde: str | None = None) -> dict:
     mapa = _mapa_fino(night_index, desde)
     _, meta = fino.terreno()
     forecast = _forecast(desde)
+    try:
+        estaciones = build_estaciones(night_index, desde)
+    except Exception as exc:                 # la capa de estaciones nunca debe tumbar el mapa
+        logging.warning("estaciones SENAMHI: %s", exc)
+        estaciones = []
     return {
+        "stations": estaciones,
         "night": mapa["noche"],
         "nights": [n.etiqueta for n in _noches(forecast, desde)],
         "nightIndex": night_index,
@@ -376,7 +420,7 @@ def build_config_payload() -> dict:
     con el SENAMHI está activa para el modelo actual."""
     return {
         "telegram": os.environ.get("QASA_TELEGRAM_URL", "https://t.me/qasa_heladas_bot") or None,
-        "senamhi": False,
+        "senamhi": senamhi_activo(),
         "demoDate": DEMO_DESDE,
     }
 
