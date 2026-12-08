@@ -2,7 +2,7 @@
 
 **Integrantes:** Manuel Antonio Merino Huaman, Jorge Armando Laban Hijar, Alondra Rosangela Villavicencio Acosta, José Jamir Sánchez Hinostroza
 **Producto:** Qasa, alerta de heladas para la puna de Áncash. Se ejecuta en local (ver README): `python app/qasa_web.py` y abrir http://127.0.0.1:8765
-**Video pitch:** [enlace]
+**Video pitch:** [https://youtu.be/iufTmtViDt4](https://youtu.be/iufTmtViDt4)
 
 ---
 
