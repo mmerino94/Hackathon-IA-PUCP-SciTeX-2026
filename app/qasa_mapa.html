@@ -77,8 +77,19 @@
 .n0{color:var(--n0-t)}.n1{color:#9A6A0B}.n2{color:var(--azul)}.n3{color:var(--n3)}
 .aviso-mapa{margin:12px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink-2);max-width:980px}
 .estado{margin:10px 0 0;font-size:14px;color:var(--ink-2)}
+/* tableta horizontal y laptop chica: título y buscador en una sola fila, para que el mapa empiece más arriba */
+@media (min-width:761px) and (max-width:1180px){.cab h1{font-size:40px}.busca{width:340px}}
+@media (max-width:380px){.cab div h1{font-size:28px}}               /* celular chico: el título en una línea */
 @media (max-width:760px){
-  .ctrl{gap:8px}
+  /* celular: menos cabecera para que la zona de Qasa entre entera en la primera vista */
+  .kick{display:none}                                  /* la noche ya la dice el selector */
+  .cab{gap:12px}
+  .cab h1{font-size:32px}
+  .ctrl{gap:8px;margin-top:12px}
+  .ctrl select{flex:1 1 0;min-width:0;font-size:14px;padding:0 10px}
+  .capas[open]{flex-basis:100%}
+  .capas .sm{display:none}
+  .marco{margin-top:12px}
   .capas summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--linea);background:#fff;font-weight:800;font-size:14px;cursor:pointer;list-style:none}
   .capas summary::-webkit-details-marker{display:none}
   .capas summary::after{content:"▾"}
@@ -121,7 +132,7 @@
   <div class="ctrl">
     <select id="noche" aria-label="Noche"></select>
     <details class="capas" id="capas" open>
-      <summary>Capas del mapa</summary>
+      <summary>Capas<span class="sm"> del mapa</span></summary>
       <div class="capas-in">
         <label class="tog"><input type="checkbox" id="t-hoyas" checked> Dónde el frío se junta</label>
         <label class="tog"><input type="checkbox" id="t-nombres" checked> Nombres de pueblos y caseríos</label>
@@ -180,7 +191,33 @@
   // ---------- el mapa base: OpenStreetMap (los mosaicos gratuitos de CARTO ahora piden clave).
   // Para publicar con mucho tráfico, cambiar a un proveedor (MapTiler, Stadia) o a un archivo PMTiles propio:
   // la política de tile.openstreetmap.org no permite uso intensivo.
-  const mapa = L.map("mapa", { zoomControl: false, scrollWheelZoom: false, attributionControl: true });
+  // ---------- la primera vista: el mapa llena lo que queda de la pantalla y la zona de Qasa llena el mapa
+  // (zoom fraccionario: con pasos enteros, fitBounds caía al nivel de abajo y la zona salía a la mitad)
+  function altoMapa() {
+    const el = $("mapa"), arriba = el.getBoundingClientRect().top + window.scrollY;
+    el.style.height = Math.round(Math.min(760, Math.max(400, window.innerHeight - arriba - 12))) + "px";
+  }
+  altoMapa();
+  const ENCUADRE = { paddingTopLeft: [14, 44], paddingBottomRight: [14, 14] };   // arriba, sitio para la etiqueta
+  const mapa = L.map("mapa", { zoomControl: false, scrollWheelZoom: false, attributionControl: true, zoomSnap: 0.1, zoomDelta: 0.5 });
+  function encuadrar() {
+    if (!st.zona) return;
+    mapa.setMinZoom(0);
+    mapa.fitBounds(st.zona, ENCUADRE);
+    mapa.setMinZoom(mapa.getZoom() - 0.5);                                // un poco de contexto, no más
+  }
+  // si cambia el ancho (girar la tableta o el celular) y nadie movió el mapa, se vuelve a encuadrar
+  let tocado = false, anchoVentana = window.innerWidth, tRes;
+  ["pointerdown", "wheel", "keydown"].forEach((ev) => $("mapa").addEventListener(ev, () => { tocado = true; }, { passive: true }));
+  window.addEventListener("resize", () => {
+    clearTimeout(tRes);
+    tRes = setTimeout(() => {
+      if (window.innerWidth === anchoVentana) return;                     // en el celular, la barra del navegador no cuenta
+      anchoVentana = window.innerWidth;
+      if (tocado) return;
+      altoMapa(); mapa.invalidateSize(); encuadrar();
+    }, 200);
+  });
   L.control.zoom({ position: "topright", zoomInTitle: "Acercar", zoomOutTitle: "Alejar" }).addTo(mapa);
   mapa.on("focus click", () => mapa.scrollWheelZoom.enable());
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 17,
@@ -270,7 +307,7 @@
       .on("click", (e) => { L.DomEvent.stopPropagation(e); mostrarEstacion(s); }))).addTo(mapa);
     $("ley-est").hidden = !(lista && lista.length);
   }
-  $("volver").addEventListener("click", () => st.zona && mapa.fitBounds(st.zona, { padding: [10, 10] }));
+  $("volver").addEventListener("click", encuadrar);
   $("cerrar").addEventListener("click", () => { $("ficha").hidden = true; if (st.marca) mapa.removeLayer(st.marca); });
   mapa.on("click", (e) => {
     if (st.zona && !st.zona.contains(e.latlng)) {
@@ -370,9 +407,11 @@
       const f = await Q.api("/api/fino", { night: String(st.noche) });
       if (primera) {
         $("noche").replaceChildren(...f.nights.map((et, i) => { const o = document.createElement("option"); o.value = i; o.textContent = Q.mayus(et); return o; }));
-        mapa.fitBounds(f.bounds, { padding: [10, 10] });
-        mapa.setMinZoom(mapa.getZoom());                                   // no alejarse más allá de la zona de Qasa
-        mapa.setMaxBounds(L.latLngBounds(f.bounds).pad(0.15));
+        st.zona = L.latLngBounds(f.bounds);
+        try { await document.fonts.ready; } catch (e) {}                  // la cabecera ya tiene su alto final
+        altoMapa(); mapa.invalidateSize();
+        encuadrar();                                                     // la zona de Qasa ocupa el mapa
+        mapa.setMaxBounds(st.zona.pad(0.15));
         limite(f.bounds);
       }
       $("noche").value = String(st.noche);
