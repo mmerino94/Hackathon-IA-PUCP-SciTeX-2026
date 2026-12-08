@@ -39,6 +39,12 @@ button{cursor:pointer}
 .q-logo .m{display:flex;flex-direction:column;line-height:1.15;padding-left:10px;border-left:1px solid rgba(12,35,64,.25)}
 .q-logo .m strong{font:600 12px var(--mono);letter-spacing:2.6px;text-transform:uppercase;color:var(--ink-2)}
 .q-logo .m em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--ink-3)}
+/* firma del equipo: imagotipo SciTeX en la esquina derecha, después de las pestañas */
+.q-firma{display:block;margin-left:10px;padding-left:18px;border-left:1px solid rgba(12,35,64,.18);text-decoration:none}
+.q-firma img{height:34px;width:auto;display:block}
+.q-firma:hover img{opacity:.8}
+@media (max-width:720px){.q-firma{order:2;margin-left:auto;padding-left:0;border-left:0}.q-firma img{height:24px}}
+@media (max-width:520px){.q-firma{display:none}}
 .q-nav{display:flex;gap:4px;padding:5px;border-radius:999px;background:var(--noche);box-shadow:0 12px 26px -16px rgba(12,35,64,.8)}
 .q-nav a{padding:9px 18px;border-radius:999px;color:#DCE6F2;text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap}
 .q-nav a:hover{background:rgba(255,255,255,.12);color:#fff}
