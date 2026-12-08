@@ -16,7 +16,7 @@
 
 
 <link rel="stylesheet" href="/qasa_marca.css?v=11">
-<script src="/qasa_comun.js?v=6"></script>
+<script src="/qasa_comun.js?v=7"></script>
 <style>
 /* VOICE: un vecino que avisa — cálido, pausado, claro.
    IDEA: la noche de su estancia; el paisaje de la puna cambia con el aviso.
@@ -388,12 +388,13 @@ body{background:linear-gradient(180deg,#E8F0FA 0,#E8F0FA 300px,var(--lana) 300px
 .pn-celda.ini{box-shadow:inset 0 3px 0 #fff}
 .pn-etq{font:500 11.5px var(--mono);color:#AFC0D3}
 .pn-etq.fuerte{color:#fff}
+.pn-etq small{display:block;font-size:10px;letter-spacing:.02em;opacity:.85;white-space:nowrap}
 .pn-acciones{list-style:none;margin:0;padding:clamp(18px,2vw,24px) 0 0;border-top:1px solid rgba(156,195,230,.3);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:18px clamp(16px,2vw,28px)}
 .pn-acciones .hora{font:500 12px var(--mono);letter-spacing:1px;color:var(--hielo)}
 .pn-acciones b{display:block;margin-top:6px;font-size:17px;line-height:1.3}
 .pn-acciones span.sub{display:block;margin-top:3px;font-size:14px;line-height:1.45;color:#C9D6E4}
 .pn-acciones .qu{display:block;margin-top:4px;font-size:13px;color:#E9C79F}
-@media (max-width:860px){.pn-cifras{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px}.pn-cifras>div:first-child{grid-column:1/-1}.pn-cifra:nth-child(2){padding-left:0;border-left:0}}
+@media (max-width:860px){.pn-cifras{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px}.pn-cifras>div:first-child{grid-column:1/-1}.pn-cifra:nth-child(2){padding-left:0;border-left:0}.pn-cifra b{font-size:clamp(28px,8.4vw,40px);white-space:nowrap}}
 /* debajo del panel: escuchar el aviso y las próximas noches, en píldoras */
 .pn-bajo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 20px;margin-top:22px}
 .escuchar{display:inline-flex;align-items:center;gap:14px;padding:10px 24px 10px 10px;border-radius:999px;border:1px solid var(--linea);background:#fff;color:var(--noche);font:800 16px var(--sans);transition:border-color .2s}
@@ -580,7 +581,7 @@ window.QASA_MINI = "/images/qasa_conococha_mini.webp";
     return `${n} de la noche`;
   }
   const hDe = (s) => s ? parseInt(s, 10) : null;
-  const nocheLarga = (et) => et.replace(/\b(lun|mar|mié|jue|vie|sáb|dom)\b/g, (d) => DIAS[d]).replace(/ (ene|feb|mar|abr|may|jun|jul|ago|set|oct|nov|dic)$/, (m, x) => ` de ${MESES[x]}`);
+  const nocheLarga = (et) => et.replace(/(^|[^\p{L}])(lun|mar|mié|jue|vie|sáb|dom)(?=[^\p{L}]|$)/gu, (m, a, d) => a + DIAS[d]).replace(/ (ene|feb|mar|abr|may|jun|jul|ago|set|oct|nov|dic)$/, (m, x) => ` de ${MESES[x]}`);
   const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const leer = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const horaLima = () => Number(new Intl.DateTimeFormat("es-PE", { hour: "numeric", hourCycle: "h23", timeZone: "America/Lima" }).format(new Date()));
@@ -648,7 +649,7 @@ window.QASA_MINI = "/images/qasa_conococha_mini.webp";
   const lupaNoche = {};
   const mas = (v) => (v < -0.05 ? "−" : "+") + Math.abs(v).toFixed(1) + "°";
   async function pintarTarjeta(f) {
-    $("tj-noche").textContent = "Esta noche · " + f.night.replace(/^noche del /, "");
+    $("tj-noche").textContent = "Esta noche · " + nocheLarga(f.night).replace(/^noche del /, "");
     $("zones").value = f.zone;
     $("tj-dice").textContent = Q.FRASE[f.risk] || f.risk; $("tj-dice").dataset.n = f.risk;
     $("tj-t").textContent = mas(f.minimumC);
@@ -682,7 +683,7 @@ window.QASA_MINI = "/images/qasa_conococha_mini.webp";
     } catch (e) { fallo(e); }
   }
 
-  const hc = (h) => `${(h % 12) || 12} ${h < 12 ? "a. m." : "p. m."}`;   // «10 p. m.»
+  const hc = (h) => `${(h % 12) || 12}\u00a0${h < 12 ? "a.\u00a0m." : "p.\u00a0m."}`;   // «10 p. m.»
   function pintar(f) {
     $("hola").innerHTML = `${saludo()}. Esta es la ${nocheLarga(f.night)} en <b></b>.`;
     $("hola").querySelector("b").textContent = corto(f.zone);
@@ -704,8 +705,8 @@ window.QASA_MINI = "/images/qasa_conococha_mini.webp";
     // cifras
     $("pn-k").textContent = `Esta noche · ${QU.nivel[f.risk]}`;
     $("pn-dice").textContent = Q.FRASE[f.risk] || f.risk;
-    $("pn-horas").textContent = `${horas} h`;
-    $("pn-horas-t").textContent = horas ? `bajo 0 °C, desde las ${hc(hh(i0))}` : "toda la noche sobre 0 °C";
+    $("pn-horas").textContent = horas ? `${horas}\u00a0${horas === 1 ? "hora" : "horas"}` : "Ninguna";
+    $("pn-horas-t").textContent = horas ? `bajo 0 °C, desde las ${hc(hh(i0))}` : "hora bajo 0 °C esta noche";
     $("pn-min").textContent = (f.minimumC < -0.05 ? "−" : "") + Math.abs(f.minimumC).toFixed(1) + "°";
     $("pn-min-t").textContent = `lo más frío, a las ${hc(f.minimumHour)}`;
     $("pn-p").textContent = Q.pct(f.probability0);
@@ -716,7 +717,7 @@ window.QASA_MINI = "/images/qasa_conococha_mini.webp";
       const [r, g, b] = Q.colorT(t), osc = 0.299 * r + 0.587 * g + 0.114 * b < 140, v = Math.round(t);
       const cls = `pn-celda${osc || (i === kMin && hiela) ? " osc" : ""}${i === kMin ? " min" : ""}${i === i0 ? " ini" : ""}`;
       const fondo = i === kMin && hiela ? "#1E5AA8" : `rgb(${r},${g},${b})`;
-      const h = hh(i), et = `${(h % 12) || 12}${h < 12 ? "a" : "p"}`;
+      const h = hh(i), et = `${(h % 12) || 12}<small>${h < 12 ? "a. m." : "p. m."}</small>`;
       return `<div class="pn-hora"><div class="${cls}" style="background:${fondo}">${v === 0 ? 0 : (v < 0 ? "−" : "") + Math.abs(v)}</div><span class="pn-etq${i === kMin || i === i0 ? " fuerte" : ""}">${et}</span></div>`;
     }).join("");
     $("pn-tira").setAttribute("aria-label", "Temperatura hora por hora: " + T.map((t, i) => `${hc(hh(i))} ${Math.round(t)} grados`).join(", "));
@@ -737,7 +738,7 @@ window.QASA_MINI = "/images/qasa_conococha_mini.webp";
   }
 
   function pintarProximas(lista) {
-    const dia = (et) => { const m = et.match(/noche del (\S+) (\d+)/); return m ? `${(DIAS[m[1]] || m[1]).replace(/^./, (c) => c.toUpperCase()).slice(0, 3)} ${m[2]}` : et; };
+    const dia = (et) => { const m = et.match(/noche del (\S+) (\d+)/); return m ? `${(DIAS[m[1]] || m[1]).replace(/^./, (c) => c.toUpperCase())} ${m[2]}` : et; };
     if (!lista.length) { $("next").innerHTML = "<span style='color:#6E6257;font-size:14px'>No hay más noches en este pronóstico.</span>"; return; }
     $("next").replaceChildren(...lista.map((f) => {
       const b = document.createElement("button"); b.type = "button";
