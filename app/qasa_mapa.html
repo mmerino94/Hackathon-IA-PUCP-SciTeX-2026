@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/qasa_marca.css?v=11">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="/qasa_comun.js?v=6"></script>
+<script src="/qasa_comun.js?v=7"></script>
 <style>
 .cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 28px}
 .cab h1{margin:6px 0 0;font:400 clamp(38px,4.6vw,58px)/1 var(--serif)}
@@ -406,7 +406,7 @@
     try {
       const f = await Q.api("/api/fino", { night: String(st.noche) });
       if (primera) {
-        $("noche").replaceChildren(...f.nights.map((et, i) => { const o = document.createElement("option"); o.value = i; o.textContent = Q.mayus(et); return o; }));
+        $("noche").replaceChildren(...f.nights.map((et, i) => { const o = document.createElement("option"); o.value = i; o.textContent = Q.mayus(Q.nocheLarga(et)); return o; }));
         st.zona = L.latLngBounds(f.bounds);
         try { await document.fonts.ready; } catch (e) {}                  // la cabecera ya tiene su alto final
         altoMapa(); mapa.invalidateSize();

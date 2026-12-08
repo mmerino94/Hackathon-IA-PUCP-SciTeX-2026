@@ -28,7 +28,7 @@
   };
   const DIAS = { lun: "lunes", mar: "martes", "mié": "miércoles", jue: "jueves", vie: "viernes", "sáb": "sábado", dom: "domingo" };
   const MESES = { ene: "enero", feb: "febrero", mar: "marzo", abr: "abril", may: "mayo", jun: "junio", jul: "julio", ago: "agosto", set: "setiembre", sep: "setiembre", oct: "octubre", nov: "noviembre", dic: "diciembre" };
-  Q.nocheLarga = (et) => et.replace(/\b(lun|mar|mié|jue|vie|sáb|dom)\b/g, (d) => DIAS[d]).replace(/ (ene|feb|mar|abr|may|jun|jul|ago|set|sep|oct|nov|dic)$/, (m, x) => ` de ${MESES[x]}`);
+  Q.nocheLarga = (et) => et.replace(/(^|[^\p{L}])(lun|mar|mié|jue|vie|sáb|dom)(?=[^\p{L}]|$)/gu, (m, a, d) => a + DIAS[d]).replace(/ (ene|feb|mar|abr|may|jun|jul|ago|set|sep|oct|nov|dic)$/, (m, x) => ` de ${MESES[x]}`);
   Q.mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
   // ---------- zonas y niveles (la escala única del servidor)
