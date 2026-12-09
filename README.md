@@ -2,7 +2,7 @@
 
 **Equipo SciTeX · Hackathon IA PUCP 2026** (DSC PUCP × IA-PUCP)
 
-*Qasa* significa «helada» en quechua. Antes de las 5 p. m., Qasa avisa a los criadores de ovinos y vacunos de la puna de la Cordillera Blanca y la Cordillera Negra si esa noche helará en su zona de pastoreo, a qué hora será lo más frío y con qué seguridad, para que resguarden a tiempo las crías y las hembras gestantes. Usa el pronóstico global GFS de hoy y lo baja a 3 km con nuestro modelo (el de la competencia). La corrección de la mínima con estaciones del SENAMHI está en validación con el modelo final.
+*Qasa* significa «helada» en quechua. Antes de las 5 p. m., Qasa avisa a los criadores de ovinos y vacunos de la puna de la Cordillera Blanca y la Cordillera Negra si esa noche helará en su zona de pastoreo, a qué hora será lo más frío y con qué seguridad, para que resguarden a tiempo las crías y las hembras gestantes. Usa el pronóstico global GFS de hoy y lo baja a 3 km con nuestro modelo (el de la competencia). En el punto de cada estación del SENAMHI (Pachacoto y Recuay), la mínima se corrige con sus mediciones.
 
 | | |
 |---|---|
@@ -20,7 +20,7 @@
   - mapa de 3 km con la probabilidad calibrada de helada (bajo 0 °C y bajo −3 °C) para las próximas 3 noches;
   - la hora más fría;
   - por zona, un aviso en español simple, con audio y frases en quechua (borrador); por Telegram cada tarde, próximamente.
-- **Cómo funciona:** GFS actual de Open-Meteo (cada 6 h, en caché) → nuestro modelo a 3 km → mínima nocturna → probabilidad calibrada por banda de altura → nivel de aviso y mensaje. La corrección con estaciones del SENAMHI está en validación.
+- **Cómo funciona:** GFS actual de Open-Meteo (cada 6 h, en caché) → nuestro modelo a 3 km → mínima nocturna → probabilidad calibrada por banda de altura → nivel de aviso y mensaje. En las estaciones del SENAMHI, la mínima se corrige con sus mediciones (en Pachacoto avisa el 81 % de las heladas, fuera de muestra).
 
 ## Instalación y ejecución
 
