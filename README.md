@@ -7,6 +7,8 @@
 | | |
 |---|---|
 | **Integrantes** | Manuel Antonio Merino Huaman · Jorge Armando Laban Hijar · Alondra Rosangela Villavicencio Acosta · José Jamir Sánchez Hinostroza |
+| **Producto en línea** | **https://qasa.scitex.com.pe** (portada, mapa y «Cómo funciona») |
+| **Bot de Telegram** | [@qasa_heladas_bot](https://t.me/qasa_heladas_bot): el aviso cada tarde a las 5 p. m., gratis |
 | **Video pitch** | [Ver en YouTube](https://youtu.be/iufTmtViDt4) (4:11) |
 | **Reporte del producto** | [`REPORTE_PRODUCTO.md`](REPORTE_PRODUCTO.md) |
 | **Modelo del producto** | **W70T sin B' + 0.6 %RH**: es la submission final **`ens_W70T_sinBp_RH060.csv`** (público 0.52739). El producto carga sus pesos. |
@@ -19,7 +21,7 @@
 - **Qué entrega Qasa:**
   - mapa de 3 km con la probabilidad calibrada de helada (bajo 0 °C y bajo −3 °C) para las próximas 3 noches;
   - la hora más fría;
-  - por zona, un aviso en español simple, con audio y frases en quechua (borrador); por Telegram cada tarde, próximamente.
+  - por zona, un aviso en español simple, con audio y frases en quechua (borrador); por Telegram cada tarde a las 5 p. m. ([@qasa_heladas_bot](https://t.me/qasa_heladas_bot)).
 - **Cómo funciona:** GFS actual de Open-Meteo (cada 6 h, en caché) → nuestro modelo a 3 km → mínima nocturna → probabilidad calibrada por banda de altura → nivel de aviso y mensaje. En las estaciones del SENAMHI, la mínima se corrige con sus mediciones (en Pachacoto avisa el 81 % de las heladas, fuera de muestra).
 
 ## Instalación y ejecución
