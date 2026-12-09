@@ -51,7 +51,7 @@ Sobre los 4,500 m, la probabilidad calibrada de helada mejora la puntuación de 
 
 - **Modelo propio:** usa el modelo con el que compite en Kaggle. No es un mapa de pronóstico global interpolado.
 - **Probabilidades calibradas por altura:** cuando dice 70 %, heló cerca del 70 % de las veces.
-- **Corrección con estaciones reales (en validación):** en el fondo de los valles el aire frío se junta y el WRF no lo ve. Qasa corregirá la mínima con estaciones del SENAMHI para avisar la helada real y no solo la del modelo; la corrección se está reajustando con el modelo final.
+- **Corrección con estaciones reales:** en el fondo de los valles el aire frío se junta y el WRF no lo ve. En el punto de cada estación del SENAMHI (Pachacoto y Recuay), Qasa corrige la mínima con sus mediciones para acercarse a la helada real y no solo a la del modelo; se ve en el mapa.
 - **Dice qué hacer:** el aviso sale en el lenguaje del criador e indica la acción, no solo la temperatura.
 
 ## 5. ¿Cómo usa el producto la salida de tu modelo?
@@ -60,14 +60,14 @@ Sobre los 4,500 m, la probabilidad calibrada de helada mejora la puntuación de 
 2. El modelo (`src/hackathon/w70t.py`, los pesos de la submission final) produce mapas de 3 km de RH, T, U y V cada 3 h. Para la curva horaria de la noche, la app interpola las horas intermedias guiándose por el GFS horario (posproceso, sin pesos nuevos).
 3. Toma la mínima nocturna de cada píxel (03–12 UTC = 22–07 h local).
 4. La convierte en probabilidad de bajar de 0 °C y de −3 °C con una logística por banda de altura, calibrada con el OOF honesto del mismo modelo.
-5. (En validación) En las estaciones del SENAMHI la corregirá: `mínima real = a + c·mínima del modelo + e·HR de la noche`. Hoy la app muestra la salida del modelo sin corregir.
+5. En el punto de cada estación del SENAMHI la corrige: `mínima real = a + c·mínima del modelo + e·HR de la noche` (coeficientes en `motor/senamhi.json`, ajustados con el modelo final). El mapa muestra esa noche corregida en cada estación; el aviso por zona usa la salida del modelo.
 6. Asigna a cada zona un nivel (sin aviso, atención, helada, helada fuerte), la hora más fría y el texto del aviso.
 7. La app web tiene tres pantallas con una sola marca: **Su noche** (`/`, el aviso del criador y la lupa que compara el GFS de 27 km con la salida del modelo a 3 km), **Mapa** (`/mapa`, toda la puna y la noche hora a hora) y **Cómo funciona** (`/metodologia`).
 
 ## 6. Limitaciones y próximos pasos
 
 **Limitaciones:**
-- **El modelo aprende del WRF, no de la realidad.** En los fondos de valle con noches despejadas, el WRF (y por eso el modelo) sale 3–5 °C más cálido. Con el modelo anterior (A'), en Pachacoto no avisaba ninguna de 102 heladas observadas; la corrección con el SENAMHI acertó el 62 % con 6 % de falsas alarmas. [Actualizar con el modelo final.]
+- **El modelo aprende del WRF, no de la realidad.** En los fondos de valle con noches despejadas, el WRF (y por eso el modelo) sale 3–5 °C más cálido. Con el modelo final (W70T), en Pachacoto el modelo sin corregir no avisó ninguna de las 80 heladas observadas en 184 noches; con la corrección del SENAMHI avisa el 81 % con 3 % de falsas alarmas. En Recuay avisa el 72 % de 25 heladas, con 40 % de falsas alarmas. Validación fuera de muestra, dejando un periodo fuera cada vez (jul–ago 2024, dic 2024 y nov 2025–ene 2026); detalle en `motor/senamhi.json`.
 - **No hay estaciones sobre los 3,750 m.** Por eso, en la puna alta la corrección no está validada.
 - **Datos de entrenamiento:** cubren solo feb–jun de 2024 y el modelo no vio la temporada seca más fría.
 - **Resolución temporal:** el modelo da una salida cada 3 horas. Las horas intermedias son interpoladas; el aviso se decide solo con las horas del modelo.
