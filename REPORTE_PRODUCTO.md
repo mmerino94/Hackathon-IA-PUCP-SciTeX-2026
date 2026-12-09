@@ -1,7 +1,7 @@
 # Reporte del producto · SciTeX
 
 **Integrantes:** Manuel Antonio Merino Huaman, Jorge Armando Laban Hijar, Alondra Rosangela Villavicencio Acosta, José Jamir Sánchez Hinostroza
-**Producto:** Qasa, alerta de heladas para la puna de Áncash. Se ejecuta en local (ver README): `python app/qasa_web.py` y abrir http://127.0.0.1:8765
+**Producto:** Qasa, alerta de heladas para la puna de Áncash. En línea: **https://qasa.scitex.com.pe** y el bot de Telegram [@qasa_heladas_bot](https://t.me/qasa_heladas_bot). En local (ver README): `python app/qasa_web.py` y abrir http://127.0.0.1:8765
 **Video pitch:** [https://youtu.be/iufTmtViDt4](https://youtu.be/iufTmtViDt4)
 
 ---
@@ -43,7 +43,7 @@ En el WRF, las madrugadas bajo 0 °C son el 13–45 % sobre los 4,500 m y casi n
 
 ## 3. ¿Cuál es la propuesta de valor del producto?
 
-Un aviso de helada **para tu zona y para esta noche**, con la probabilidad, la hora más fría y qué hacer, a 3 km en vez de por región. Llega con horas de anticipación, en lenguaje sencillo, con audio y frases en quechua; el envío por Telegram cada tarde a las 5 p. m. está en construcción.
+Un aviso de helada **para tu zona y para esta noche**, con la probabilidad, la hora más fría y qué hacer, a 3 km en vez de por región. Llega con horas de anticipación, en lenguaje sencillo, con audio y frases en quechua. Llega por Telegram cada tarde a las 5 p. m. (@qasa_heladas_bot), sin registrar el número.
 
 Sobre los 4,500 m, la probabilidad calibrada de helada mejora la puntuación de Brier en 54 % frente a la climatología de esa altura, y en 57 % a −3 °C (validación fuera de muestra).
 
@@ -74,6 +74,6 @@ Sobre los 4,500 m, la probabilidad calibrada de helada mejora la puntuación de 
 
 **Próximos pasos:**
 - Validar los umbrales y el texto con criadores y técnicos.
-- Bot de Telegram con el aviso diario (por las políticas de WhatsApp para mensajes automáticos), y avisos en quechua validados con hablantes.
+- Avisos en quechua validados con hablantes (hoy son un borrador).
 - Más estaciones, incluso de la puna alta (INAIGEM).
 - Riesgo de incendio para ago–nov y frío en campamentos para guías de montaña.
